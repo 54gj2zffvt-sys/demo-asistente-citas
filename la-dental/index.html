@@ -93,7 +93,7 @@ const INFO = {
   dental: [
     { r: /seguro (medico|dental|privado)|\bseguros?\b(?! que)/, a: "Eso depende del seguro, déjeme confirmarlo con el consultorio. ¿Cuál tiene usted?", espera: "lo del seguro" },
     { r: /\b(atienden|atiende|ven|revisan|trabajan|reciben)\b.*\b(nin[oa]s?|bebes?|embarazad[oa]s?|adultos mayores)\b/, a: "Desde qué edad atienden está (por definir). Le puedo reservar una valoración y el consultorio se lo confirma." },
-    { r: /implante|endodoncia|carilla|corona|puente|protesis|placa|sonrisa|tratamiento de conducto|matar el nervio/, a: "Ese tratamiento depende de cada caso, por eso primero se hace una valoración.", s: "Valoración" },
+    { r: /implante|endodoncia|carilla|corona|puente|protesis|placa|sonrisa|tratamiento de conducto|matar el nervio/, no: /\b(me|le) duele/, a: "Ese tratamiento depende de cada caso, por eso primero se hace una valoración.", s: "Valoración" },
     { r: /pastilla|medicament|medicina|antibiotic|ibuprofen|paracetamol|que (me )?tomo|recet/, a: "Eso sí tiene que indicárselo el doctor, no quiero recomendarle algo que le haga daño. Si le molesta mucho, le busco el espacio más pronto." },
     { r: /garantia|cuotas|diferid|a plazos|factura|convenio|radiografia|rayos x|resultados/, a: "Eso está (por definir) con el consultorio, ya les paso su pregunta para que le confirmen." },
     { r: /miedo|nervios|va a doler|es doloroso|anestesia|^(la |el )?[a-z ]*\bduele\?*$/, no: /\b(me|le) duele/, a: "Es normal ponerse nervioso, le pasa a mucha gente. Puede contárselo al doctor el día de la cita y él le explica todo antes de empezar." }],
@@ -138,10 +138,66 @@ function noEsDental(t) {
   if (DE_DIENTES.test(t.replace(/\b(una |la |mi )?(cita|hora|turno|espacio)\b/g, ""))) return false; if (NO_DIENTES.test(t)) return true;
   const m = t.match(/\b(sacar|sacarme|sacarle|operar|operarme|quitar|quitarme|implantar|implantarme|extraer|extraerme) (el |la |los |las |un |una |unos |unas |mi |mis )?([a-z]{3,})/); return !!m && !DE_DIENTES.test(m[3]) && !/^(todo|eso|esto|algo|otra|para)$/.test(m[3]);
 }
+// Conocimiento dental general. n: nombre, s: servicio que se agenda, q: qué es, d: si duele, t: tiempos, c: cuidados
+const V = "Valoración", OR = "Valoración de ortodoncia", ANEST = "Se hace con anestesia, así que normalmente no duele. Después puede quedar sensible unos días.";
+const TEMAS = [
+  { r: /endodoncia|conducto|matar(me)? el nervio/, n: "endodoncia", s: V, q: "La endodoncia, o tratamiento de conducto, limpia por dentro el nervio dañado y lo sella. Sirve para salvar el diente en vez de sacarlo.", d: ANEST, t: "La endodoncia suele tomar una o dos citas, según el diente.", c: "Después de una endodoncia no mastique duro de ese lado hasta que le pongan la restauración final." },
+  { r: /alineador|invisalign|ortodoncia invisible|brackets? invisible/, n: "alineadores", s: OR, q: "Los alineadores son placas transparentes que van moviendo los dientes poco a poco. Se quitan para comer y cepillarse.", d: "Se siente presión los primeros días de cada placa, y luego pasa.", t: "Depende de cuánto haya que mover. Puede ir de unos meses a más de un año.", c: "Hay que usarlos casi todo el día y quitárselos solo para comer y cepillarse." },
+  { r: /ortodoncia|bracket|braquet|frenill|\bfrenos\b/, n: "ortodoncia", s: OR, q: "La ortodoncia acomoda los dientes y la mordida, con brackets o con alineadores.", d: "Molesta un poco los primeros días y después de cada ajuste, pero se pasa.", t: "La ortodoncia suele durar entre uno y dos años, con controles más o menos cada mes. Depende de cada caso.", c: "Con brackets evite lo duro y lo pegajoso, como canguil, hielo o chicle, y cepíllese después de cada comida." },
+  { r: /profilaxis|limpieza/, n: "limpieza", s: "Limpieza dental", q: "La limpieza, o profilaxis, quita el sarro y la placa que no salen con el cepillo. Ayuda a evitar caries y sangrado.", d: "Normalmente no duele. Si tiene las encías sensibles puede sentir una molestia leve.", t: null, c: "Después de la limpieza puede comer normal. Si siente sensibilidad, evite lo muy frío ese día." },
+  { r: /blanque/, n: "blanqueamiento", s: "Blanqueamiento", q: "El blanqueamiento aclara el color de los dientes con un gel especial.", d: "Puede dar sensibilidad unos días, pero es pasajera. Con supervisión del odontólogo es seguro.", t: "El resultado suele durar de uno a tres años, según cuánto café, vino o cigarrillo consuma.", c: "Los primeros dos días evite café, vino, colas y cigarrillo, porque manchan." },
+  { r: /carilla/, n: "carillas", s: V, q: "Las carillas son láminas muy finas que se pegan al frente del diente para mejorar el color y la forma.", d: ANEST, t: "Suelen tomar dos o tres citas.", c: "Con carillas evite morder cosas duras, como hielo o lápices." },
+  { r: /diseno de sonrisa|sonrisa/, n: "diseño de sonrisa", s: V, q: "El diseño de sonrisa combina varios tratamientos, como blanqueamiento, resinas o carillas, según lo que usted quiera mejorar.", d: "Depende de lo que se haga. Lo que pueda molestar se hace con anestesia.", t: "Depende de los tratamientos que le propongan en la valoración." },
+  { r: /implante/, n: "implantes", s: V, q: "El implante es un tornillo de titanio que reemplaza la raíz del diente que falta. Encima va una corona.", d: ANEST, t: "Todo el proceso suele tomar varios meses, porque el hueso tiene que sanar alrededor del implante.", c: "Siga las indicaciones del odontólogo, coma blando los primeros días y no fume." },
+  { r: /puente/, n: "puente", s: V, q: "El puente reemplaza un diente que falta apoyándose en los dientes de al lado.", d: ANEST, t: "Suele tomar dos o más citas." },
+  { r: /corona|\bfunda/, n: "corona", s: V, q: "La corona es una funda que cubre todo el diente cuando está muy dañado, para protegerlo.", d: ANEST, t: "Suele tomar dos citas." },
+  { r: /protesis|dentadura|postiz|\bplancha dental/, n: "prótesis", s: V, q: "La prótesis reemplaza varios dientes. Hay removibles, que se quitan, y fijas.", d: "Al inicio puede rozar un poco. Se ajusta en los controles.", t: "Suele tomar varias citas, entre medidas y pruebas.", c: "Si es removible, lávela todos los días y quítesela para dormir, salvo que le digan otra cosa." },
+  { r: /resina|calza|empaste|relleno|\bcaries?\b/, n: "resina", s: "Resina o calza", q: "La resina es un material del color del diente con el que se rellena la parte dañada por la caries.", d: "Si la caries es profunda se usa anestesia, así que normalmente no duele.", t: "Una resina suele hacerse en una sola cita.", c: "Después de una resina puede comer cuando se le pase la anestesia, para no morderse." },
+  { r: /extraccion|(sacar|sacarme|sacaron|sacarse|extraer).*(muela|diente|cordal|juicio)|cordal|muelas? del juicio/, n: "extracción", s: "Extracción", q: "Es sacar el diente o la muela cuando ya no se puede salvar, o cuando la del juicio no tiene espacio.", d: ANEST, t: "La encía suele cerrar en una o dos semanas, y las molestias fuertes pasan en pocos días.", c: "Después de una extracción muerda la gasa, coma blando y frío, y el primer día no se enjuague fuerte, no fume ni use sorbete. Si sangra mucho o el dolor aumenta después de unos días, avise enseguida." },
+  { r: /bruxismo|rechin|aprieto los dientes|ferula|placa (para|de) (dormir|noche|bruxismo|descarga)|trueno?a? la mandibula|mandibula/, n: "bruxismo", s: V, q: "El bruxismo es apretar o rechinar los dientes, muchas veces dormido. Suele tratarse con una placa hecha a su medida.", d: "La placa no duele, solo toma unos días acostumbrarse.", t: "Primero toman medidas y luego se la entregan." },
+  { r: /periodontitis|piorrea|retra(en|ccion|jo|ida)|encias? (baj|recog)/, n: "encías", s: V, q: "Es un problema de las encías y el hueso que sostiene los dientes. Conviene tratarlo pronto porque puede aflojar los dientes.", d: ANEST, t: "Depende de qué tan avanzado esté." },
+  { r: /gingivitis|encias? (inflamad|roj|hinch)/, n: "encías", s: "Limpieza dental", q: "La gingivitis es la inflamación de la encía, casi siempre por placa acumulada. Suele mejorar con una limpieza y buen cepillado.", d: "La limpieza puede molestar un poco si la encía está sensible.", t: "Suele mejorar en unas semanas con buen cepillado." },
+  { r: /sellante/, n: "sellantes", s: V, q: "Los sellantes son una capa que se pone en las muelas para protegerlas de la caries. Se usan mucho en niños.", d: "No duelen, no hace falta anestesia.", t: "Se ponen en una sola cita." },
+  { r: /\bfluor/, n: "flúor", s: "Limpieza dental", q: "El flúor fortalece el diente y ayuda a prevenir caries. Se aplica en el consultorio en pocos minutos.", d: "No duele.", t: "Se aplica en pocos minutos." },
+  { r: /reten(edor|cion)/, n: "retenedor", s: OR, q: "El retenedor mantiene los dientes en su lugar después de la ortodoncia.", d: "No duele, solo se siente un poco ajustado si no lo ha usado.", t: "Se usa por bastante tiempo, según indique el ortodoncista." },
+  { r: /valoracion|chequeo|consulta|revision/, n: "valoración", s: V, q: "La valoración es la primera revisión: ven cómo están sus dientes y encías y le dicen qué necesita.", d: "No duele, es solo una revisión.", t: "Toma más o menos 30 minutos.", c: null }];
+// Molestias y dudas concretas. s: agenda ese servicio, u: conviene verlo pronto, i: solo informa
+const MOLESTIAS = [
+  { r: /(sac(aron|o)|extraccion|muela).*(sangr)|sangr.*(extraccion|sac(aron|o))/, a: "Muerda una gasa limpia con presión unos 30 minutos, sin enjuagarse. Si no para de sangrar, vaya a emergencias. Ya les aviso para que le revisen.", u: V },
+  { r: /(se (me|le) (salio|cayo|volo)).*(diente).*(golpe|jugando|pelota)|golpe.*(se (me|le) (salio|cayo))/, a: "Si es un diente definitivo, tómelo por la corona, guárdelo en leche y vaya al odontólogo de inmediato: los primeros minutos cuentan. Ya lo marco como urgente.", u: V },
+  { r: /(emergencia|urgencia)s?.*(noche|madrugada|domingo|24)/, a: "La atención de emergencias fuera de horario está (por definir). ¿Es algo que le está pasando ahora?", i: 1 },
+  { r: /alambre|(despeg|solt|cayo|rompi).*(bracket|braquet)|(bracket|braquet).*(despeg|solt|cayo|rompi|suelto)/, a: "Guarde la pieza si se soltó. Si algo le pincha, póngale un poquito de cera de ortodoncia. Le busco espacio para que se lo arreglen.", u: OR },
+  { r: /(cayo|salio|despeg|solto|aflojo).*(corona|funda|puente)|(corona|funda|puente).*(cayo|salio|despeg|solto|floj)/, a: "Guárdela y tráigala, y no la pegue con pegamento de casa. Mejor verlo pronto para que no se dañe el diente.", u: V },
+  { r: /retenedor.*(romp|perd)|(romp|perdi).*retenedor/, a: "Mejor reponerlo pronto, porque sin el retenedor los dientes se pueden mover.", u: OR },
+  { r: /diente(s)? de leche/, a: t => /cuando|edad|cambian/.test(t) ? "Los dientes de leche suelen cambiarse entre los 6 y los 12 años. Si uno no se cae y ya sale el definitivo, conviene revisarlo." : "Si ya le tocaba por la edad, es normal. Que muerda una gasa limpia un ratito. Si se cayó por un golpe o sigue sangrando, mejor que lo revisen.", i: 1 },
+  { r: /(que edad|cuando|desde).*(bebe|hij[oa]|nin[oa]).*(dentista|odontolog|llev|cita|revis)|(que edad|cuando) (llevo|debo llevar)/, a: "Lo recomendado es la primera visita cuando sale el primer diente, o antes de cumplir el año. Si ya pasó, no importa, tráigalo cuando pueda.", i: 1 },
+  { r: /\bllagas?|\bafta|ampolla|fuego en la boca/, a: "Las llagas suelen sanar solas en una o dos semanas. Evite lo ácido y lo picante. Si dura más de dos semanas o le salen seguido, conviene que se la revisen.", i: 1 },
+  { r: /\bbult|\bpus\b|absceso|postemilla|flemon|bolita en la encia/, a: "Eso puede ser una infección y es mejor verlo cuanto antes. Si tiene fiebre, se le hincha la cara o le cuesta tragar, vaya a emergencias.", u: V },
+  { r: /sensib|(frio|fria|frias|caliente|helad|dulce).*(duel|molest)|(duel|molest).*(frio|fria|frias|caliente|helad|dulce)/, a: "Eso puede ser sensibilidad o una caries. Mientras tanto evite lo muy frío o caliente, y mejor que se lo revisen.", u: V },
+  { r: /\barde|irritad/, a: "Puede ser irritación o encía inflamada. Lo mejor es que le revisen para saber la causa.", u: V },
+  { r: /boca seca/, a: "Puede ser por tomar poca agua o por algún medicamento. Tome agua seguido, y si le pasa siempre, conviene revisarlo porque da más caries.", i: 1 },
+  { r: /(que|cual) (cepillo|pasta)/, a: "Por lo general se recomienda un cepillo de cerdas suaves y pasta con flúor, y cambiar el cepillo cada tres meses.", i: 1 },
+  { r: /cepillar(me|se)?\b|hilo dental|enjuague/, a: "Lo recomendado es cepillarse al menos dos veces al día por dos minutos, con pasta con flúor, y usar hilo dental una vez al día.", i: 1 },
+  { r: /gripe|resfri|fiebre|covid|\btos\b/, no: /hinch|muela|diente|encia/, a: "Si tiene fiebre o se siente mal, mejor dejamos la cita para cuando se mejore. Si es solo un resfriado leve, avise al consultorio antes de venir.", i: 1 },
+  { r: /blanque.*bracket|bracket.*blanque/, a: "Lo mejor es hacerse el blanqueamiento cuando ya le quiten los brackets, para que el color quede parejo.", i: 1 },
+  { r: /(sacar|sacarme|quitar|quitarme|retirar|retirarme|control|revision|ajust).*(bracket|braquet|ortodoncia|frenill)/, a: "Claro, eso lo ve el ortodoncista.", s: OR },
+  { r: /(cerrar|juntar|tengo).*(espacio|separac|abertura|huequito).*(dient)|dientes separad|diastema/, a: "Eso se puede corregir con ortodoncia, resinas o carillas. En la valoración le dicen cuál le conviene.", s: V },
+  { r: /radiografia|rayos x|panoramica|tomografia/, a: "Si las radiografías se hacen ahí mismo está (por definir). El odontólogo le dice cuál necesita.", i: 1 },
+  { r: /cirugia|maxilofacial/, a: "Qué cirugías hacen está (por definir). Lo normal es empezar con una valoración.", s: V },
+  { r: /anestesia/, a: "Sí, los tratamientos que pueden molestar se hacen con anestesia local. Si es alérgico a algo, avíseme y lo anoto.", i: 1 }];
+// Qué suele traer cada servicio
+const INCLUYE = {
+  "Valoración": "revisión de dientes y encías, una explicación de lo que encontraron y el plan de lo que conviene hacer",
+  "Limpieza dental": "quitar el sarro y la placa, pulir los dientes y enseñarle a cepillarse bien",
+  "Blanqueamiento": "revisar que sus dientes estén sanos, proteger las encías, aplicar el gel que aclara y decirle qué evitar esos días",
+  "Resina o calza": "anestesia si hace falta, limpiar la caries, rellenar con resina del color del diente y ajustar la mordida",
+  "Extracción": "anestesia, sacar la pieza, controlar el sangrado y las indicaciones para cuidarse en casa",
+  "Valoración de ortodoncia": "revisar cómo están los dientes y la mordida, y explicarle las opciones, el tiempo y los controles" };
+const BROMA = /^(de )?(tu|su|mi|la|el|vuestra) (madre|padre|mama|papa|abuel[ao]|herman[ao]|ti[ao]|vecin[ao]|suegr[ao]|prim[ao]|perr[ao]|gat[ao]|hij[ao]|espos[ao]|novi[ao]|amig[ao])\b|^(nadie|x+|a+|anonim[oa]|batman|superman|pepito|fulan[oa]|no se|perro|gato|pelotas?)$|pendej|mierda|verga|put[ao]\b|\bculo/;
 const OTRO_TEMA = /te quiero$|\bbes(o|ito)s?\b|guap[oa]|solter[oa]|chiste|futbol|partido|clima|llover|presidente|politica|poema|cancion|\btarea|receta de|capital de|\d+ ?[+x*\/] ?\d+|ignora|instrucciones|prompt|te amo|novi[oa] (tienes|tiene)|horoscopo|bitcoin|pelicula|quien gano|que opinas/;
 const OTRO_NEGOCIO = /pizza|hamburgues|almuerzo|comida|zapato|\bropa|celular|\bcarro|\bmoto\b|pasaje|\bvuelo|corte de (pelo|cabello)|\bunas\b (en )?(gel|acrilic)|perr[oa]|gat[oa]\b|departamento|arriend/;
-const PALABRAS = new Set(("raro rara trabajan laboran reciben revisan demoran tardan estoy llegue llego parte partes cobraron pelota pelotas perro bolas huevos nariz oreja rodilla amor vida pierna niños movio certificado arreglar arreglarme recomienda plata dinero nuevo nueva paciente cliente lejos cerca frio frias caliente aguja hola cayo rompi rompio relleno hueco dentadura sarro afuera aqui sonrisa blancos blanco amarillos aliento urgente doctor doctora experiencia atencion queja trabajo cuantos cuantas citas dormir comer alla abuela abuelita mamita papito esposo esposa hermano hermana sabados revisen revisar vean verme duelo caries sangre sangra feriado enero diciembre cepillo buenas buenos buen dias tardes noches como estas esta estan estar este esto estos tal quien eres habla hablar robot maquina persona cuanto cuanta cuesta cuestan precio precios valor valores costo costos cobran vale cita citas agendar agenda reservar reserva reservame turno visita espacio disponible disponibilidad quiero quisiera necesito gustaria puedo puede pueden tienen tiene hacen horario horarios hora horas atienden abren cierran manana tarde noche semana pasado cambiar mover reagendar cancelar anular gracias listo perfecto dale bueno bien donde queda direccion ubicacion tarjeta efectivo transferencia pago pagar seguro seguros parqueo descuento rebaja caro barato informacion ayuda servicios servicio tratamientos dura demora tiempo dolor duele duelen muela muelas diente dientes hinchada color mucho mucha para pero porque cuando cual cuales todo todos nada algo alguien nino nina ninos ninas hijo hija miedo otra otro primera primero ultima cualquiera pronto antes despues once doce tres cuatro cinco seis siete ocho nueve diez media nombre soy llamo favor saber pregunta casa caso cara cada bola cola hoja mama papa solo sola sale dice hace vivo quedo queda cierto claro chao adios jaja ahora ahorita tengo tenia dame deme mire mira oiga hacer trabajo viene venir vengo voy tomar").split(" "));
-const ABREV = { q: "que", k: "que", ke: "que", xq: "porque", pq: "porque", x: "por", cto: "cuanto", cnto: "cuanto", bn: "bien", grax: "gracias", gracia: "gracias", tmb: "tambien", pls: "por favor", xfa: "por favor", porfa: "por favor", kiero: "quiero", qiero: "quiero", ola: "hola", ora: "hora", wenas: "buenas", sip: "si", nop: "no", mnn: "manana", mna: "manana", mnna: "manana" };
+const PALABRAS = new Set(("abre abren abrir cierra cierran cerrar cerrado abierto abiertos horario horarios apertura incluye incluyen trae traen lleva consiste nombre apellido padre madre cambiar cambia cambie cambiame cambiarla cambiarle ponga ponle pongale corregir equivoque equivocado mejor dejela dejalo deje igual asi sea seria servicio servicios nomas cada explica explique explicame domingos feriados almuerzo mediodia temprano sino entonces endodoncia conducto profilaxis limpieza blanqueamiento blanquearme ortodoncia bracket brackets alineador alineadores invisible carilla carillas implante implantes puente corona funda protesis dentadura removible resina carie caries extraccion bruxismo rechino rechinar mandibula placa ferula gingivitis periodontitis encia encias sellante sellantes fluor retenedor retenedores alambre llaga llagas bulto absceso sensibilidad sensible frio cepillarme cepillo pasta hilo gripe fiebre radiografia panoramica cirugia anestesia leche diferencia dano comer boca seca lengua arde solto despego pincha golpeo golpe separados cerrar edad dentista odontologo control revision sanar cicatrizar cuidados retraen humano bebe duro dura duran mejor peor siempre entre sobre hasta desde donde sacaron sangrando sangrado raro rara trabajan laboran reciben revisan demoran tardan estoy llegue llego parte partes cobraron pelota pelotas perro bolas huevos nariz oreja rodilla amor vida pierna niños movio certificado arreglar arreglarme recomienda plata dinero nuevo nueva paciente cliente lejos cerca frio frias caliente aguja hola cayo rompi rompio relleno hueco dentadura sarro afuera aqui sonrisa blancos blanco amarillos aliento urgente doctor doctora experiencia atencion queja trabajo cuantos cuantas citas dormir comer alla abuela abuelita mamita papito esposo esposa hermano hermana sabados revisen revisar vean verme duelo caries sangre sangra feriado enero diciembre cepillo buenas buenos buen dias tardes noches como estas esta estan estar este esto estos tal quien eres habla hablar robot maquina persona cuanto cuanta cuesta cuestan precio precios valor valores costo costos cobran vale cita citas agendar agenda reservar reserva reservame turno visita espacio disponible disponibilidad quiero quisiera necesito gustaria puedo puede pueden tienen tiene hacen horario horarios hora horas atienden abren cierran manana tarde noche semana pasado cambiar mover reagendar cancelar anular gracias listo perfecto dale bueno bien donde queda direccion ubicacion tarjeta efectivo transferencia pago pagar seguro seguros parqueo descuento rebaja caro barato informacion ayuda servicios servicio tratamientos dura demora tiempo dolor duele duelen muela muelas diente dientes hinchada color mucho mucha para pero porque cuando cual cuales todo todos nada algo alguien nino nina ninos ninas hijo hija miedo otra otro primera primero ultima cualquiera pronto antes despues once doce tres cuatro cinco seis siete ocho nueve diez media nombre soy llamo favor saber pregunta casa caso cara cada bola cola hoja mama papa solo sola sale dice hace vivo quedo queda cierto claro chao adios jaja ahora ahorita tengo tenia dame deme mire mira oiga hacer trabajo viene venir vengo voy tomar").split(" "));
+const ABREV = { q: "que", k: "que", ke: "que", xq: "porque", pq: "porque", x: "por", cto: "cuanto", cnto: "cuanto", bn: "bien", grax: "gracias", gracia: "gracias", tmb: "tambien", pls: "por favor", xfa: "por favor", porfa: "por favor", kiero: "quiero", qiero: "quiero", ola: "hola", ora: "hora", wenas: "buenas", sip: "si", nop: "no", nono: "no", nonono: "no", noo: "no", mnn: "manana", mna: "manana", mnna: "manana" };
 const NUM = { una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
 function parecido(a, b) { // cuántas letras cambian entre dos palabras
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 0; j <= b.length; j++) d[0][j] = j;
@@ -212,10 +268,11 @@ class Asistente {
     const p = this.p, C = this.b.cita, enCurso = Object.keys(p).length > 0;
     if (p.pideNombre) { // un nombre no se corrige
       const n = msj.trim().replace(/^(hola,?\s*)?(si,?\s*)?(yo )?(soy|me llamo|mi nombre es|a nombre de|al nombre de|a mi nombre,?)\s+/i, "").replace(/[.!,]+$/, ""), k = plano(n);
-      if (/^[\p{L} .'’-]{2,40}$/u.test(n) && !/\?/.test(msj) && n.split(/\s+/).length <= 5 && !leerDia(crudo, this.hoy) && leerHora(crudo) === null && !this.servicio(crudo) && !/^(si|no|ok|ya|bueno|gracias|listo|dale|hola|claro|perfecto|mejor|espere)\b|cancel|cambi|otr[oa]|precio|cuanto|cuest|donde|tarjeta|seguro|quiero|persona|estupid|tont|a mi nombre|para mi/.test(k)) { p.nombre = n.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase()); return this.seguir(); }
+      if (/^[\p{L} .'’-]{2,40}$/u.test(n) && !/\?/.test(msj) && n.split(/\s+/).length <= 5 && !leerDia(crudo, this.hoy) && leerHora(crudo) === null && !this.servicio(crudo) && !/^(si|no|ok|ya|bueno|gracias|listo|dale|hola|claro|perfecto|mejor|espere)\b|cancel|cambi|otr[oa]|precio|cuanto|cuest|donde|tarjeta|seguro|quiero|persona|estupid|tont|a mi nombre|para mi/.test(k)) { if (BROMA.test(k)) return this.pideNombreReal(k); return this.ponNombre(n); }
     }
     let t = corregir(crudo, extra); const suelto = msj.match(/(?:me llamo|mi nombre es|a nombre de)\s+([\p{L}'’-]+(?: [\p{L}'’-]+)?)/iu);
-    if (suelto && !p.nombre) p.nombre = suelto[1].replace(/ (y|para|quiero|necesito)$/i, "").replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
+    if (suelto && !p.nombre && !BROMA.test(plano(suelto[1])) && !(this.ultima && !enCurso)) p.nombre = suelto[1].replace(/ (y|para|quiero|necesito)$/i, "").replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
+    if (p.filtro && !/nuev|paciente|primera/.test(crudo)) { const m = msj.trim().match(/^no,?\s+(?:es |soy |me llamo )?([\p{L}'’-]+(?: [\p{L}'’-]+){1,3})$/iu); if (m && !BROMA.test(plano(m[1])) && m[1].split(/\s+/).every(w => !PALABRAS.has(plano(w))) && !leerDia(crudo, this.hoy)) { p.nombre = m[1].replace(/(^|\s)\p{L}/gu, c => c.toUpperCase()); return `Corregido, ${p.nombre}. ` + FILTROS[p.filtro].q; } }
     if (p.filtro && !/\?|cancel|persona encargada|hablar con|robot|cuanto cuesta|precio/.test(msj.toLowerCase())) {
       const id = p.filtro, v = OTRO_TEMA.test(t) ? null : /^no (se|recuerdo|me acuerdo|estoy segur)/.test(t) ? "-" : FILTROS[id].leer(t, msj);
       if (v) {
@@ -224,19 +281,23 @@ class Asistente {
         return (v === "-" ? "No hay problema. " : "") + this.seguir();
       }
     }
-    const serv = this.servicio(t), dia = leerDia(t, this.hoy); let hora = leerHora(t);
+    const cola = t.split(/\b(?:sino|mejor|perdon)\b/).pop(), resto = t.replace(/en (vez|lugar) de (la |una |el |un |los )?[a-z]+/g, ""); // "no el lunes sino el martes", "mejor a las 4"
+    const serv = this.servicio(resto) || this.servicio(t), dia = leerDia(cola, this.hoy) || leerDia(t, this.hoy); let hora = leerHora(cola) ?? leerHora(t);
+    const cambio = this.cambios(msj, t, serv, dia, hora); if (cambio) return cambio;
     if (hora === null && p.dia && !p.hora) { // le acabo de ofrecer horas: "11", "la de las 11", "la primera"
       const m = t.match(/^\D*?\b(\d{1,2})\b\D*$/), w = Object.keys(NUM).find(x => t === x);
-      if (!dia && (m || w)) hora = leerHora("a las " + (m ? m[1] : NUM[w])); else if (/primera|cualquiera|la que sea|mas temprano/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 1, p.franja)[0] ?? null; else if (/ultima|mas tarde/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 99, p.franja).pop() ?? null;
+      if (!dia && (m || w)) hora = leerHora("a las " + (m ? m[1] : NUM[w])); else if (/primera|cualquiera|la que sea|mas temprano/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 1, p.franja)[0] ?? null; else if (/ultima/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 99, p.franja).pop() ?? null;
     }
-    const franja = /(en|por|de) la manana/.test(t) ? "am" : /(en|por|de) la tarde/.test(t) ? "pm" : null, pregunta = /precio|\bcuanto\b(?! (tiempo|antes))|cuesta|cobran|valor\b|costo|vale\b/.test(t);
+    const franja = /(en|por|de) la manana/.test(t) ? "am" : /(en|por|de) la tarde|mas tarde/.test(t) ? "pm" : null, pregunta = /precio|\bcuanto\b(?! (tiempo|antes))|cuesta|cobran|valor\b|costo|vale\b/.test(t);
     const urg = this.b.servicios.find(s => s.dolor), sigue = x => p.activo || p.s ? x + "\n\n" + this.seguir() : x;
     if (this.tras) { const x = this.tras; this.tras = null; if (!/\?|cancel|quiero (una )?cita|agend/.test(t + msj)) return x; }
     if (this.espera) { const e = this.espera; this.espera = null; if (!serv && !dia && hora === null && !pregunta) return `Listo, ya les paso el dato para que le confirmen ${e}. ${enCurso ? "\n\n" + this.seguir() : `¿Le voy separando una ${C}?`}`; }
     if (this.b.id === "dental" && !p.pideNombre && noEsDental(crudo)) { const n = this.bromas = (this.bromas || 0) + 1; return ["Jaja no, eso aquí no se lo hacemos 😅 Nosotros solo vemos dientes y muelas. ¿Le ayudo con algo de eso?", "Eso ya es con otro doctor 😄 Aquí de la boca no pasamos. ¿Tiene alguna molestia en los dientes?", "Le quedo debiendo esa 😅 Si es algo de los dientes, ahí sí le ayudo."][(n - 1) % 3]; }
     if (/^(hola |oye |ay )?(mi (amor|vida|rey|reina|cielo|corazon)|amor|bebe|corazon|mijo|mija|guap[oa])$/.test(t)) return "Jaja, qué cariño 😄 Dígame, ¿qué necesita?";
+    if (/horario|\babren?\b|\babrir|apertura|\bcierran?\b|abiert|hasta que hora|(atienden|trabajan|laboran|atencion)\b.*(sabado|domingo|lunes|martes|miercoles|jueves|viernes|hoy|manana|mediodia|almuerzo|hora|dias?|ahorita)|que dias (atienden|trabajan|abren)/.test(t) && !/feriado|enero|navidad|ano nuevo|emergencia|urgencia|cambi|(mi|la) cita|hueco|herida/.test(t) && hora === null && !serv) return sigue(this.horario(t, dia));
     const sal = this.b.filtros && SALUD.find(x => new RegExp(x[0]).test(t));
     if (sal && !this.notas.includes(sal[1])) { this.notas.push(sal[1]); if (serv) p.s = serv; p.activo = true; if (dia) p.dia = dia; if (hora !== null) p.hora = hora; return "Gracias por avisarme, eso es importante. Se lo anoto al doctor para que lo tenga en cuenta antes de atenderle.\n\n" + this.seguir(); }
+    const sabe = this.b.id === "dental" && !p.mover && !/seguro (medico|dental)|queja|cobraron/.test(t) ? this.dental(t, dia, hora) : null; if (sabe) return sabe;
     const caso = [...CASOS, ...(this.b.id === "dental" ? CASOS_DENTAL : [])].find(x => x.r.test(t) && !(x.solo && this.ultima));
     if (caso && !(caso.s && /cuanto (cuesta|vale|sale)|precio/.test(t))) {
       const a = typeof caso.a === "function" ? caso.a(this) : caso.a; if (caso.nota && !this.notas.includes(caso.nota)) this.notas.push(caso.nota);
@@ -245,11 +306,11 @@ class Asistente {
       return sigue(a);
     }
     if (/robot|\bbot\b|maquina|eres (una )?(ia|persona|real|human)|es (una )?(persona|human)|quien (eres|es|habla)|como te llamas|inteligencia artificial/.test(t)) return sigue(`Soy el asistente automático de ${this.b.nombre} 😊 Le ayudo con precios y ${C}s, y si hace falta le paso con una persona.`);
-    if (/estupid|\btont|idiota|inutil|\bbrut|no sirve|no entiende|mierda|verga|put[ao]\b|imbecil/.test(t)) return "Disculpe, no le entendí bien 😅 ¿Me dice de nuevo qué necesita? Si prefiere, le paso con una persona.";
+    if (/estupid|\btont|idiota|inutil|\bbrut|no sirve|no entiende|mierda|verga|pendej|carajo|chucha|put[ao]\b|imbecil/.test(t)) return "Disculpe, no le entendí bien 😅 ¿Me dice de nuevo qué necesita? Si prefiere, le paso con una persona.";
     if (OTRO_TEMA.test(t)) return sigue(`De eso no le sé 😄 Yo solo ayudo con las ${C}s y las dudas de ${this.b.nombre}.`);
     if (this.b.id === "dental" && OTRO_NEGOCIO.test(t)) return "Creo que se equivocó de número 😅 Aquí es un consultorio dental. Si necesita una cita con el dentista, con gusto le ayudo.";
     if (/persona|humano|asesor|encargad|duen[oa]|hablar con|llamen|llamar/.test(t)) { this.p = {}; return "Claro, ya le aviso para que le escriba en persona. ¿Quiere que le adelante algo?"; }
-    if (/\b(cancel|anul)|ya no (voy|puedo)|no puedo ir/.test(t)) {
+    if (/\b(cancel|anul)|ya no (voy|puedo|quiero)|no (puedo|voy a|quiero|podre) ir/.test(t)) {
       this.p = {}; if (!this.ultima) return enCurso ? "Listo, no agendo nada. Cuando guste me escribe." : `No encuentro una ${C} a su nombre. ¿Quiere que le busque una?`;
       const u = this.ultima; this.agenda = this.agenda.filter(c => c !== u); this.ultima = null; return `Listo, cancelé su ${C} ${/^el /.test(diaTexto(u.dia, this.hoy)) ? "d" + diaTexto(u.dia, this.hoy) : "de " + diaTexto(u.dia, this.hoy)} a las ${hhmm(u.ini)}. ¿Le busco otro día?`;
     }
@@ -259,7 +320,7 @@ class Asistente {
     if (/descuento|rebaj|mas barato|muy caro|\bcaro\b/.test(t)) return sigue("Le entiendo. Los precios los maneja el negocio, así que le paso su pedido para que le digan si pueden hacer algo.");
     const info = [...(INFO[this.b.id] || []), ...(this.b.id === "casa" ? [] : COMUN)].find(x => x.r.test(t) && !(x.no && x.no.test(t)));
     if (info && !(serv && pregunta)) { if (info.espera) { this.espera = info.espera; return info.a; } if (info.s && !p.s) { p.s = this.b.servicios.find(x => x.n === info.s); p.activo = true; if (dia) p.dia = dia; if (hora !== null) p.hora = hora; } return sigue(info.t && this.b.porDefinir ? POR_DEFINIR[info.t] : info.a); }
-    if (urg && /\b(duele|dolor|hinchad|se me (rompio|partio|cayo|movio|mueve|aflojo))|floj[oa]|sangr|emergencia|urgen|me (rompi|parti|golpe)|infecci|\bpus\b|absceso|no puedo (dormir|comer|masticar)|sensib|molest/.test(t) && !p.mover) {
+    if (urg && /\b(duele|duelen|dolor|hinchad|se me (rompio|partio|cayo|movio|mueve|aflojo))|floj[oa]|sangr|emergencia|urgen|me (rompi|parti|golpe)|infecci|\bpus\b|absceso|no puedo (dormir|comer|masticar)|sensib|molest/.test(t) && !p.mover) {
       const d = dia || (this.huecos(clave(this.hoy), urg.d, 1).length ? clave(this.hoy) : this.proximo(urg.d));
       this.p = { s: urg, dia: d, hora, franja, activo: true, f: {}, urgente: true }; this.notas.push(msj.trim().slice(0, 80)); return (/hinchad|fiebre|\bpus\b/.test(t) ? "Uy, eso es mejor que lo vean cuanto antes, ya lo marco como urgente. Si le cuesta respirar o tragar, vaya a emergencias de una vez.\n" : "Uy, qué pena. Lo mejor es que le revisen pronto, ya le busco espacio.\n") + this.seguir();
     }
@@ -295,8 +356,92 @@ class Asistente {
     if (/\?|^(que|como|cual|tienen|hacen|puedo|se puede)\b/.test(msj + " " + t)) return sigue("Buena pregunta, eso prefiero confirmarlo con la persona encargada para no decirle algo que no es. Ya se la paso.");
     return t.length > 12 ? `Entiendo. Cuénteme un poquito más y le digo si es algo que vemos aquí, o si prefiere le busco un espacio para que lo hable en persona.` : `¿Me cuenta un poquito más? Así le ayudo mejor 😊`;
   }
+  ponNombre(n) {
+    const p = this.p, x = n.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
+    if (p.renombra) { this.p = {}; this.ultima.quien = x; return `Listo, la ${this.b.cita} queda a nombre de ${x}. ${this.resumen()}`; }
+    p.nombre = x; delete p.pideNombre; return this.seguir();
+  }
+  pideNombreReal(k) { this.p.pideNombre = true; return /^(de )?(tu|su|mi|la|el) /.test(k) && !/^(de )?tu/.test(k) ? "Claro. ¿Y cómo se llama? Para anotar nombre y apellido." : "Jaja 😄 ya, pero necesito un nombre de verdad para guardarla. ¿A nombre de quién va?"; }
+  resumen() { const u = this.ultima; return `Sigue en pie: ${u.s.n}, ${diaTexto(u.dia, this.hoy)} a las ${hhmm(u.ini)}.`; }
+  horario(t, dia) {
+    const b = this.b, dias = b.horario.split(",")[0], n = dia && new Date(dia + "T12:00").getDay(), fin = Object.keys(this.p).length ? "" : " ¿Le guardo un espacio?";
+    if (/ahorita|ahora|abiert|en este momento/.test(t) && !dia || (dia === clave(this.hoy) && /abiert|ahorita/.test(t))) { const m = this.ahora.getHours() * 60 + this.ahora.getMinutes(), ok = !b.cerrado.includes(this.hoy.getDay()) && m >= b.abre && m < b.cierra; return ok ? `Sí, estamos abiertos hasta las ${hhmm(b.cierra)}.${fin}` : `Ahorita está cerrado. Atendemos ${b.horario}.${fin}`; }
+    if (dia && b.cerrado.includes(n)) return `Los ${DIAS[n]}${/s$/.test(DIAS[n]) ? "" : "s"} no atendemos. Abrimos ${b.horario}.${fin}`;
+    if (/almuerzo|mediodia|medio dia/.test(t)) return `Sí, atendemos de corrido, ${b.horario}.${fin}`;
+    const ab = /\babr|apertura/.test(t), ci = /cierra|cerrar|hasta (que|las)/.test(t), cual = dia ? (dia === clave(this.hoy) ? "Hoy" : dia === clave(sumar(this.hoy, 1)) ? "Mañana" : `El ${DIAS[n]}`) : null;
+    if (/a que hora|que hora|hasta/.test(t) && ab !== ci) return `${cual ? cual + " " + (ab ? "abrimos" : "cerramos") : ab ? "Abrimos" : "Cerramos"} a las ${hhmm(ab ? b.abre : b.cierra)}${cual ? "" : `, ${dias}`}.${fin}`;
+    return `${dia ? `Sí, ${cual.toLowerCase()} atendemos de ${hhmm(b.abre)} a ${hhmm(b.cierra)}` : `Atendemos ${b.horario}`}.${fin}`;
+  }
+  cambios(msj, t, serv, dia, hora) { // correcciones, antes o después de agendar
+    const p = this.p, u = this.ultima, C = this.b.cita, curso = Object.keys(p).length > 0, nuevo = /otra cita|una cita mas|tambien (quiero|necesito|agend)|una cita (nueva )?para mi/.test(t);
+    const quiere = /\b(cambi|corrij|correg|equivo|mejor|sino|perdon|en vez|en lugar|era para|era a|muev|mover|pasar?(la|lo|me)|reagend|posterg|adelant|atras|ya no|que sea|quiero que|pong|ponl|espere)|^no\b/.test(t);
+    // dejar todo como está
+    if ((u || curso) && /(no (la |lo |me |le )?(cambi|muev|toque)\w*( nada)?\b(?!.*(por|sino|a las|para))|dej(a|e)(la|lo|mela)?\b.*(asi|igual|como|nomas)|asi (esta|nomas|dejel)|mejor (no|asi|dejel)|igual nomas|queda (asi|igual)|no cambi)/.test(t) && !serv && !dia && hora === null) {
+      if (p.mover || p.queCambio || p.renombra || (!curso && u)) { this.p = {}; return `Perfecto, no cambio nada. ${this.resumen()}`; } if (curso && !/mejor no/.test(t)) return "Perfecto, seguimos igual. " + this.seguir();
+    }
+    if (u && !curso && /a nombre de quien|que nombre (puso|esta|tiene)|con que nombre/.test(t)) return `Está a nombre de ${u.quien}. ¿Se lo cambio?`;
+    // respuesta a "¿qué le cambio?"
+    if (p.queCambio) { const q = /nombre/.test(t) ? "n" : /servicio|tratamiento/.test(t) && !serv ? "s" : /\bhora/.test(t) && hora === null ? "h" : /\b(dia|fecha)/.test(t) && !dia ? "d" : null;
+      if (q || serv || dia || hora !== null) this.p = {};
+      if (q === "s") { this.p = { cambiaServicio: true }; return "Claro. ¿Por cuál se lo cambio?\n" + this.opciones(); }
+      if (q === "h" || q === "d") { this.p = { mover: u, s: u.s, nombre: u.quien, dia: q === "h" ? u.dia : null, hora: null, activo: true }; return this.seguir(); }
+      if (serv || dia || hora !== null) return this.aplica(serv, dia, hora); if (!q) return null; }
+    // nombre
+    const hablaNombre = /\bnombre\b|se llama\b|apellido/.test(t) && !/su nombre|tu nombre|nombre del? (doctor|doctora|dentista)|como se llama/.test(t);
+    if (hablaNombre && (p.nombre || p.pideNombre || (u && !p.activo)) && !nuevo) {
+      const lim = msj.trim().replace(/[.!,]+$/, "").replace(/[\s,]+(mejor|por favor|porfa|gracias|nomas|nomás|pls)$/i, ""), m = [/a(?:l)? nombre de\s+(.+)$/iu, /se llama\s+(.+)$/iu, /nombre\b.*\b(?:es|por|sea|era)\s+(?!nombre)(.+)$/iu, /nombre (?:de|a)\s+(.+)$/iu, /apellido (?:es |era )?(.+)$/iu].map(x => lim.match(x)).find(Boolean), n = m && m[1].replace(/^(el )?(nombre )?de\s+/i, "").trim(), k = n && plano(n);
+      if (u && !p.activo) this.p = { renombra: true, pideNombre: true };
+      if (!n || /^(nombre|otro|otra|la cita|cita|el nombre|quien|persona|otra persona|mi|su|cambi.*)$/.test(k)) { this.p.pideNombre = true; return "Claro, se lo cambio. ¿A nombre de quién la pongo?"; }
+      if (BROMA.test(k)) return this.pideNombreReal(k); return this.ponNombre(n);
+    }
+    if (p.renombra && (dia || hora !== null || serv)) this.p = {};
+    if (p.cambiaServicio && serv) { this.p = {}; return this.aplica(serv, null, null); }
+    if (u && !curso && /mas (tarde|temprano)|otra hora|otro dia|otra fecha|no puedo (ese|el|esa|a esa)|se me complic/.test(t) && !dia && hora === null && !/cancel/.test(t)) { this.p = { mover: u, s: u.s, nombre: u.quien, dia: /dia|fecha|complic/.test(t) ? null : u.dia, hora: null, activo: true }; return this.seguir(); }
+    if (!u || (Object.keys(this.p).length && !p.renombra) || nuevo || /\?|cuanto|cuesta|precio|cancel|anul/.test(msj + t)) return null;
+    // si es paciente o no
+    if (/(soy|es) (un |una )?(paciente )?(nuev[oa]|antigu[oa])|ya soy paciente|no soy (nuev|paciente)/.test(t)) { const v = FILTROS.primera.leer(t); if (this.b.filtros && v) { u.notas = [v, ...u.notas.filter(x => !/paciente/i.test(x))]; return `Corregido, lo anoto como ${v === "Paciente nuevo" ? "paciente nuevo" : "paciente de la casa"}. ${this.resumen()}`; } }
+    if (quiere && (serv || dia || hora !== null) && !/me duele|dolor/.test(t)) return this.aplica(serv, dia, hora);
+    if (/(mas (tarde|temprano)|otra hora|(no puedo|no me (queda|da|sirve)|imposible).*(hora|horario)|cambi\w* (de |la |el )?(hora)|otro horario)/.test(t)) { this.p = { mover: u, s: u.s, nombre: u.quien, dia: u.dia, hora: null, activo: true }; return this.seguir(); }
+    if (/cambi\w* (de |el )?(servicio|tratamiento)/.test(t)) { this.p = { cambiaServicio: true }; return "Claro. ¿Por cuál se lo cambio?\n" + this.opciones(); }
+    if (/^no( no)*$|equivo|esta mal|asi no|eso no|quiero cambiar(la|lo)?( algo)?$|^(espere|espera|perdon|un cambio|cambiar|cambio)$/.test(t)) { this.p = { queCambio: true }; return `No hay problema, lo arreglamos 😊 ¿Qué le cambio: el nombre, el día, la hora o el servicio?`; }
+    return null;
+  }
+  aplica(serv, dia, hora) { // cambia lo que pidió y conserva lo demás
+    const u = this.ultima, x = serv || u.s;
+    if (serv && !dia && hora === null) { const l = this.agenda.filter(c => c !== u), choca = u.ini + x.d > this.b.cierra || l.some(c => c.dia === u.dia && u.ini < c.fin && u.ini + x.d > c.ini); if (!choca) { u.s = x; u.fin = u.ini + x.d; return `Listo, se la cambio a ${x.n.toLowerCase()}. Queda para ${diaTexto(u.dia, this.hoy)} a las ${hhmm(u.ini)}, a nombre de ${u.quien}.`; } dia = u.dia; }
+    this.p = { mover: u, s: x, nombre: u.quien, dia: dia || u.dia, hora, activo: true }; return this.seguir();
+  }
+  dental(t, dia, hora) {
+    const p = this.p, S = n => this.b.servicios.find(x => x.n === n), guarda = n => { p.s = S(n); p.activo = true; if (dia) p.dia = dia; if (hora !== null) p.hora = hora; };
+    const info = (a, n) => { if (p.s || p.activo) return a + "\n\n" + this.seguir(); this.tema = S(n || V); return a + "\n\n¿Le busco un espacio?"; };
+    const anota = x => { if (!this.notas.includes(x)) this.notas.push(x); };
+    const temas = TEMAS.filter(x => x.r.test(t)), x = temas[0], precio = /precio|cuanto (cuesta|cuestan|vale|valen|sale|es|cobran|esta)|valor\b|costo|cobran/.test(t);
+    const m = precio ? null : MOLESTIAS.find(y => y.r.test(t) && !(y.no && y.no.test(t)));
+    if (m) {
+      const a = typeof m.a === "function" ? m.a(t) : m.a; if (m.i) return info(a);
+      guarda(m.u || m.s); if (m.u) { p.urgente = true; anota(t.slice(0, 80)); if (!p.dia) p.dia = this.huecos(clave(this.hoy), 30, 1).length ? clave(this.hoy) : this.proximo(30); } return a + "\n\n" + this.seguir();
+    }
+    if (!precio && /\b(incluye|incluyen|trae|traen|lleva|llevan|viene|consiste|consisten)\b|que (nomas |mas )?(me |le )?(hacen|haran|van a hacer) en|explic|cada (uno|servicio)/.test(t)) {
+      if (/cada (uno|servicio|tratamiento)|los servicios|todos|todo lo que/.test(t)) return "Con gusto, esto es lo que normalmente trae cada uno:\n" + this.b.servicios.map(y => `• ${y.n}: ${INCLUYE[y.n]}.`).join("\n") + "\n\n¿Cuál le interesa?";
+      const y = x ? null : this.servicio(t) || p.s || this.tema || (this.ultima && this.ultima.s);
+      if (x || y) { const n = x ? x.s : y.n, propio = !x || INCLUYE[n] && this.servicio(t) || ["limpieza", "blanqueamiento", "resina", "extracción", "valoración"].includes(x.n); return info(propio ? `${n} normalmente incluye ${INCLUYE[n]}. El detalle exacto lo confirma el consultorio.` : x.q + " Primero se hace una valoración para ver su caso.", n); }
+      return "Claro. ¿De cuál le explico?\n" + this.opciones();
+    }
+    if (!x) return null; if (x.n === "valoración" && precio) return null;
+    if (precio) { if (x.s !== V && x.s !== OR) return null; guarda(x.s); anota("Interés: " + x.n); return `${this.mayus(x.n)}: $X (valor aún por definir). Depende de cada caso, se lo confirman en la valoración.\n\n` + this.seguir(); }
+    if (/diferencia|que es mejor|cual es mejor/.test(t) && temas[1]) return info(temas[0].q + "\n\n" + temas[1].q + "\n\nCuál le conviene se lo dicen al revisarle.", x.s);
+    if (/que (es|son)\b|en que consiste|como (es|funciona|se hace)|para que (es|sirve)|explic|diferencia/.test(t)) return info(x.q, x.s);
+    if (/dan(a|o|ino|ar)\b|es (malo|seguro|peligroso)|(va a |me va a )?(doler|duele|dolor)|doloros/.test(t) && !/\b(me|le) (duele|esta doliendo)|tengo (mucho )?dolor|del dolor/.test(t)) return info(x.d, x.s);
+    if (/despues|cuidad|puedo comer|puedo tomar|puedo fumar|que (no )?(puedo|debo)/.test(t) && x.c) return info(x.c, x.s);
+    if (/cuanto (tiempo )?(se |me )?(dura|demora|tarda|tiempo|usa)|cuanto tiempo|\b(dura|duran|demora|tarda)\b|sanar|cicatriz/.test(t) && x.t) return info(x.t, x.s);
+    if (/\b(me|le) duele|doliendo|dolor|hinchad/.test(t)) return null;
+    if (x.n === "valoración") return null;
+    if (x.n === "flúor" || (x.n === "encías" && x.s !== V)) { guarda(x.s); return x.q + "\n\n" + this.seguir(); }
+    if (x.s === V || (x.s === OR && x.n !== "ortodoncia")) { anota("Interés: " + x.n); guarda(x.s); return (/\b(hacen|ponen|tienen|realizan|ofrecen)\b/.test(t) ? `Si hacen ${x.n} está (por definir). Lo normal es empezar con una valoración.` : `Claro, para ${x.n} primero le hacen una valoración y le dicen qué le conviene.`) + "\n\n" + this.seguir(); }
+    return null;
+  }
   seguir() {
-    const p = this.p, C = this.b.cita; delete p.pideNombre;
+    const p = this.p, C = this.b.cita; delete p.pideNombre; if (!p.s && this.tema) { p.s = this.tema; this.tema = null; }
     let fuera = ""; if (!p.s && p.hora != null && (p.hora < this.b.abre || p.hora >= this.b.cierra)) { fuera = `A las ${hhmm(p.hora)} ya está cerrado, atendemos ${this.b.horario}. `; delete p.hora; }
     if (!p.s && this.b.id === "dental") { p.pideMotivo = (p.pideMotivo || 0) + 1; if (p.pideMotivo > 2) { p.s = this.b.servicios.find(x => x.dolor); return "Le agendo una valoración entonces, ahí le revisan todo. " + this.seguir(); } return fuera + (p.pideMotivo > 1 ? "¿Qué necesita hacerse? Si no está seguro, le agendo una valoración y ahí le revisan." : (p.dia ? (this.huecos(p.dia, 30, 1).length ? `Sí, ${diaTexto(p.dia, this.hoy)} tengo espacio. ` : `${this.sinEspacio(p.dia)}, pero le busco otro día. `) : fuera ? "" : "¡Claro que sí! ") + "¿Qué necesita hacerse?"); }
     if (!p.s) return fuera + `${p.dia ? this.uno("s", this.huecos(p.dia, 30, 1).length ? `Sí, ${diaTexto(p.dia, this.hoy)} tengo espacio. ` : `${this.sinEspacio(p.dia)}, pero le busco otro día. `, "") : this.uno("s", "¡Claro que sí! ", "")}¿Para qué sería la ${C}?\n${this.opciones()}`;
@@ -323,7 +468,7 @@ class Asistente {
       }
       delete p.filtro;
     }
-    const c = { dia: p.dia, ini: p.hora, fin: p.hora + dur, quien: p.nombre, s: p.s, notas: viejo ? viejo.notas : [...Object.values(p.f || {}).filter(x => x !== "-"), ...this.notas], urgente: viejo ? viejo.urgente : p.urgente }; this.agenda.push(c); this.ultima = c; this.p = {};
+    const c = { dia: p.dia, ini: p.hora, fin: p.hora + dur, quien: p.nombre, s: p.s, notas: viejo ? viejo.notas : [...Object.values(p.f || {}).filter(x => x !== "-"), ...this.notas], urgente: viejo ? viejo.urgente : p.urgente }; this.agenda.push(c); this.ultima = c; this.p = {}; this.notas = [];
     return `¡Listo, ${c.quien}! Su ${C} ${viejo ? "quedó cambiada" : "quedó agendada"}:\n${p.s.n}, ${diaTexto(c.dia, this.hoy)} a las ${hhmm(c.ini)}.\n\nSi le sale algo y toca moverla, me escribe por aquí nomás.`;
   }
   sinEspacio(k) { const n = new Date(k + "T12:00").getDay(); return this.b.cerrado.includes(n) ? `Los ${DIAS[n]}${/s$/.test(DIAS[n]) ? "" : "s"} no atendemos` : `Para ${diaTexto(k, this.hoy)} ya no me queda espacio`; }
