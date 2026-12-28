@@ -17,7 +17,7 @@ main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20
 #chat header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}#chat header b{display:block;line-height:1.3}#chat header small{font-size:13px;color:var(--sub)}
 #msj{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
 #msj div{max-width:84%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px;font-size:15px}
-#msj .yo{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px}
+#msj .esp{color:var(--sub)}#msj .yo{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px}
 #ideas{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}#ideas button{flex:none;font-size:14px;border-radius:22px}
 form{display:flex;gap:8px;padding:8px 12px 12px}form input{flex:1;height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 12px}form button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #sem{margin-top:16px;display:grid;gap:5px}.f{display:grid;grid-template-columns:clamp(46px,9vw,84px) repeat(var(--n,9),minmax(0,1fr));gap:4px;align-items:center;font-size:14px}.f span{font-weight:600;line-height:1.2}.f i{font-style:normal;color:var(--sub);text-align:center;font-size:13px}
@@ -36,10 +36,10 @@ form{display:flex;gap:8px;padding:8px 12px 12px}form input{flex:1;height:46px;bo
 <main>
 <section id="chat" aria-label="Conversación"><header><div><b id="neg"></b><small>Asistente automático</small></div><button id="otra" type="button">Reiniciar</button></header>
 <div id="msj" role="log" aria-live="polite"></div><div id="ideas"></div>
-<form id="fm"><input id="txt" autocomplete="off" maxlength="200" placeholder="Escriba un mensaje" aria-label="Escriba un mensaje"><button>Enviar</button></form></section>
+<form id="fm"><input id="txt" autocomplete="off" maxlength="400" placeholder="Escriba un mensaje" aria-label="Escriba un mensaje"><button>Enviar</button></form></section>
 <section aria-label="Agenda"><h2>La agenda del negocio</h2><p class="sub">Las horas rayadas ya están ocupadas. El asistente no agenda encima.</p>
 <div id="sem"></div><div id="prox"></div>
-<p class="nota">Es una demostración con precios y horarios de ejemplo, y entiende frases sencillas. El asistente de cada negocio se arma con sus propios servicios, precios y horarios.</p></section>
+<p class="nota">Es una demostración con precios y horarios de ejemplo. Contesta una inteligencia artificial: no escriba datos personales reales. El asistente de cada negocio se arma con sus propios servicios, precios y horarios.</p></section>
 </main></div></div>
 <div class="band pie"><div class="in">
 <div><h3>Contesta a toda hora</h3><p>También cuando el negocio está atendiendo o ya cerró.</p></div>
@@ -476,7 +476,7 @@ class Asistente {
   proximo(dur) { for (let i = 1; i < 30; i++) { const d = clave(sumar(this.hoy, i)); if (this.huecos(d, dur, 1).length) return d; } }
   mayus(s) { return s[0].toUpperCase() + s.slice(1); }
 }
-if (typeof module !== "undefined") module.exports = { Asistente, NEGOCIOS, leerHora, leerDia, clave };
+if (typeof module !== "undefined") module.exports = { Asistente, NEGOCIOS, INCLUYE, leerHora, leerDia, clave };
 
 </script>
 <script>
@@ -484,8 +484,18 @@ if (typeof module !== "undefined") module.exports = { Asistente, NEGOCIOS, leerH
 const $ = i => document.getElementById(i);
 const IDEAS = { estetica: ["¿Qué precios tienen?", "Quiero una limpieza facial el jueves", "¿Aceptan tarjeta?"], dental: ["Me duele una muela", "¿Cuánto cuesta una limpieza?", "Quiero una cita"], spa: ["¿Qué precios tienen?", "Quiero un masaje el viernes en la tarde", "¿Aceptan tarjeta?"], salon: ["¿Cuánto cuesta el corte?", "Un tinte mañana a las 9:00", "¿A qué hora abren?"], vet: ["Quiero vacunar a mi perro", "¿Cuánto cuesta la consulta?", "Quiero hablar con una persona"], casa: ["Me interesa la casa", "¿Cuánto cuesta el terreno?", "Quiero visitar el departamento mañana"] };
 const SOLO = null;
-let tipo, a, dichos, espera;
-const burbuja = (t, yo) => { const d = document.createElement("div"); d.textContent = t; if (yo) d.className = "yo"; $("msj").append(d); $("msj").scrollTop = 1e6; };
+const IA = "https://demo-asistente-ia.demo-ia.workers.dev";
+let tipo, a, dichos, hist, turno = 0;
+const burbuja = (t, yo) => { const d = document.createElement("div"); d.textContent = t; if (yo) d.className = "yo"; $("msj").append(d); $("msj").scrollTop = 1e6; return d; };
+const citas = () => a.agenda.filter(c => !c.ejemplo).map((c, i) => ({ id: c.id || i + 1, dia: c.dia, ini: c.ini, fin: c.fin, servicio: c.s.n, nombre: c.quien, paciente: c.paciente, notas: c.nota, urgente: c.urgente, antes: c.antes }));
+function poner(l, id) { // la agenda que devuelve la IA, ya comprobada
+  a.agenda = [...a.agenda.filter(c => c.ejemplo), ...l.map(c => ({ ...c, quien: c.nombre, s: a.b.servicios.find(x => x.n === c.servicio), nota: c.notas, notas: [c.paciente && (/nuevo/.test(c.paciente) ? "Paciente nuevo" : "Ya es paciente"), c.notas].filter(Boolean) }))];
+  const m = a.agenda.filter(c => !c.ejemplo); a.ultima = m.find(c => c.id === id) || (a.ultima && m.find(c => c.id === a.ultima.id)) || m.at(-1) || null;
+}
+async function pensar() {
+  const c = new AbortController(), k = setTimeout(() => c.abort(), 25000);
+  try { const r = await fetch(IA, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tipo, solo: !!SOLO, historia: hist.slice(-24), citas: citas() }), signal: c.signal }); if (!r.ok) throw 0; return await r.json(); } finally { clearTimeout(k); }
+}
 function agenda() {
   const horas = [], dias = [], et = h => h % 60 ? hhmm(h) : h / 60; for (let h = a.b.abre; h < a.b.cierra; h += 60) horas.push(h); $("sem").style.setProperty("--n", horas.length); for (let i = 0; dias.length < 6; i++) { const d = sumar(a.hoy, i); if (!a.b.cerrado.includes(d.getDay())) dias.push(d); }
   const u = a.ultima; if (u && !dias.some(d => clave(d) === u.dia)) { const [y, m, d] = u.dia.split("-").map(Number); dias[5] = new Date(y, m - 1, d); }
@@ -495,9 +505,15 @@ function agenda() {
   const b = document.createElement("b"), s = document.createElement("span"); s.className = "sub";
   b.textContent = u ? `${u.quien}, ${diaTexto(u.dia, a.hoy)} a las ${hhmm(u.ini)}` : "Todavía no hay citas nuevas"; s.textContent = u ? `${u.s.n}. La agendó el asistente.` : "Cuando agende una por el chat, aparece aquí."; p.append(b, s); if (u?.notas?.length) { const l = document.createElement("ul"); [...(u.urgente ? ["Revisar pronto"] : []), ...u.notas].forEach(x => { const i = document.createElement("li"); i.textContent = x; l.append(i); }); p.append(l); }
 }
-function decir(t, ya) { burbuja(t, true); dichos.push(t); const r = a.responder(t); if (ya) { burbuja(r); agenda(); } else { const este = a; espera = setTimeout(() => { if (a === este) { burbuja(r); agenda(); } }, 500); } }
+async function decir(t, ya) {
+  burbuja(t, true); dichos.push(t); hist.push({ yo: true, t }); $("msj").querySelectorAll(".esp").forEach(e => e.remove());
+  if (ya) { const r = a.responder(t); hist.push({ yo: false, t: r }); burbuja(r); return agenda(); }
+  const mio = ++turno, e = burbuja("Escribiendo…"); e.className = "esp"; let r;
+  try { const j = await pensar(); if (mio !== turno) return; poner(j.citas, j.id); r = j.respuesta; } catch { if (mio !== turno) return; r = a.responder(t); } // sin internet o sin cupo: responde el motor sencillo
+  e.remove(); hist.push({ yo: false, t: r }); burbuja(r); agenda();
+}
 function abrir(t, lista) {
-  clearTimeout(espera); tipo = t; a = new Asistente(t); dichos = []; $("msj").textContent = ""; $("neg").textContent = a.b.nombre + (SOLO ? " (demostración)" : "");
+  turno++; tipo = t; hist = []; a = new Asistente(t); dichos = []; $("msj").textContent = ""; $("neg").textContent = a.b.nombre + (SOLO ? " (demostración)" : "");
   $("tipos").innerHTML = Object.entries(NEGOCIOS).map(([k, v]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}">${v.rubro}</button>`).join("");
   $("ideas").innerHTML = IDEAS[t].map(x => `<button type="button">${x}</button>`).join("");
   if (lista) lista.forEach(x => decir(x, true)); agenda();
