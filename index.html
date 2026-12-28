@@ -485,7 +485,7 @@ const $ = i => document.getElementById(i);
 const IDEAS = { estetica: ["¿Qué precios tienen?", "Quiero una limpieza facial el jueves", "¿Aceptan tarjeta?"], dental: ["Me duele una muela", "¿Cuánto cuesta una limpieza?", "Quiero una cita"], spa: ["¿Qué precios tienen?", "Quiero un masaje el viernes en la tarde", "¿Aceptan tarjeta?"], salon: ["¿Cuánto cuesta el corte?", "Un tinte mañana a las 9:00", "¿A qué hora abren?"], vet: ["Quiero vacunar a mi perro", "¿Cuánto cuesta la consulta?", "Quiero hablar con una persona"], casa: ["Me interesa la casa", "¿Cuánto cuesta el terreno?", "Quiero visitar el departamento mañana"] };
 const SOLO = null;
 const IA = "https://demo-asistente-ia.demo-ia.workers.dev";
-let tipo, a, dichos, hist, turno = 0, conIA = false;
+let tipo, a, dichos, hist, turno = 0, conIA = false, cola = Promise.resolve();
 const burbuja = (t, yo) => { const d = document.createElement("div"); d.textContent = t; if (yo) d.className = "yo"; $("msj").append(d); $("msj").scrollTop = 1e6; return d; };
 const citas = () => a.agenda.filter(c => !c.ejemplo).map((c, i) => ({ id: c.id || i + 1, dia: c.dia, ini: c.ini, fin: c.fin, servicio: c.s.n, nombre: c.quien, paciente: c.paciente, notas: c.nota, urgente: c.urgente, antes: c.antes }));
 function poner(l, id) { // la agenda que devuelve la IA, ya comprobada
@@ -505,15 +505,19 @@ function agenda() {
   const b = document.createElement("b"), s = document.createElement("span"); s.className = "sub";
   b.textContent = u ? `${u.quien}, ${diaTexto(u.dia, a.hoy)} a las ${hhmm(u.ini)}` : "Todavía no hay citas nuevas"; s.textContent = u ? `${u.s.n}. La agendó el asistente.` : "Cuando agende una por el chat, aparece aquí."; p.append(b, s); if (u?.notas?.length) { const l = document.createElement("ul"); [...(u.urgente ? ["Revisar pronto"] : []), ...u.notas].forEach(x => { const i = document.createElement("li"); i.textContent = x; l.append(i); }); p.append(l); }
 }
-async function decir(t, ya) {
-  burbuja(t, true); dichos.push(t); hist.push({ yo: true, t }); $("msj").querySelectorAll(".esp").forEach(e => e.remove());
-  if (ya) { const r = a.responder(t); hist.push({ yo: false, t: r }); burbuja(r); return agenda(); }
-  const mio = ++turno, e = burbuja("Escribiendo…"); e.className = "esp"; let r;
-  try { const j = await pensar().catch(() => mio === turno ? pensar() : Promise.reject()); conIA = true; if (mio !== turno) return; poner(j.citas, j.id); r = j.respuesta; } catch { if (mio !== turno) return; r = conIA ? "Disculpe, se me fue la señal un momento 😅 ¿Me lo repite, por favor?" : a.responder(t); } // sin internet o sin cupo: responde el motor sencillo
+function decir(t, ya) { // los mensajes seguidos se atienden en orden, sin perder ninguno
+  burbuja(t, true); dichos.push(t);
+  if (ya) { hist.push({ yo: true, t }); const r = a.responder(t); hist.push({ yo: false, t: r }); burbuja(r); return agenda(); }
+  const mio = turno; cola = cola.then(() => atender(t, mio));
+}
+async function atender(t, mio) {
+  if (mio !== turno) return; hist.push({ yo: true, t }); const e = burbuja("Escribiendo…"); e.className = "esp"; let r;
+  try { const j = await pensar().catch(() => mio === turno ? pensar() : Promise.reject()); if (mio !== turno) return; conIA = true; poner(j.citas, j.id); r = j.respuesta; }
+  catch { if (mio !== turno) return; r = conIA ? "Disculpe, se me fue la señal un momento 😅 ¿Me lo repite, por favor?" : a.responder(t); } // sin internet o sin cupo
   e.remove(); hist.push({ yo: false, t: r }); burbuja(r); agenda();
 }
 function abrir(t, lista) {
-  turno++; tipo = t; hist = []; a = new Asistente(t); dichos = []; $("msj").textContent = ""; $("neg").textContent = a.b.nombre + (SOLO ? " (demostración)" : "");
+  turno++; cola = Promise.resolve(); tipo = t; hist = []; a = new Asistente(t); dichos = []; $("msj").textContent = ""; $("neg").textContent = a.b.nombre + (SOLO ? " (demostración)" : "");
   $("tipos").innerHTML = Object.entries(NEGOCIOS).map(([k, v]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}">${v.rubro}</button>`).join("");
   $("ideas").innerHTML = IDEAS[t].map(x => `<button type="button">${x}</button>`).join("");
   if (lista) lista.forEach(x => decir(x, true)); agenda();
