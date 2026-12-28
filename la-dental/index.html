@@ -1,0 +1,315 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Demostración para La Dental</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f2f4f5);--sub:light-dark(#525b63,#a9b2b9);--line:light-dark(#d9dde0,#2c343b);--soft:light-dark(#f0f2f3,#1b2127);--y:#ffd84a;--yi:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3vw,44px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 4px;font-weight:800}p{margin:0;max-width:62ch}.sub{color:var(--sub)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:none;padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+#tipos[hidden]{display:none!important}main{margin-top:22px}#tipos{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}#tipos [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+#chat{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;height:560px}
+#chat header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}#chat header b{display:block;line-height:1.3}#chat header small{font-size:13px;color:var(--sub)}
+#msj{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+#msj div{max-width:84%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);align-self:flex-start;border-bottom-left-radius:4px;font-size:15px}
+#msj .yo{align-self:flex-end;background:var(--ink);color:var(--bg);border-radius:14px 14px 4px 14px}
+#ideas{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}#ideas button{flex:none;font-size:14px;border-radius:22px}
+form{display:flex;gap:8px;padding:8px 12px 12px}form input{flex:1;height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 12px}form button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#sem{margin-top:16px;display:grid;gap:5px}.f{display:grid;grid-template-columns:clamp(46px,9vw,84px) repeat(var(--n,9),minmax(0,1fr));gap:4px;align-items:center;font-size:14px}.f span{font-weight:600;line-height:1.2}.f i{font-style:normal;color:var(--sub);text-align:center;font-size:13px}
+.c{height:46px;border-radius:5px;background:var(--soft);position:relative}.c.o{background:repeating-linear-gradient(135deg,var(--line) 0 3px,transparent 3px 7px)}.c u{position:absolute;inset-block:0;left:0;background:var(--y);color:var(--yi);border-radius:5px;text-decoration:none;font-weight:800;font-size:13px;padding:4px 6px;overflow:hidden;white-space:nowrap;z-index:1;line-height:1.3}
+#prox{margin-top:16px;border-radius:12px;background:var(--soft);padding:16px 18px;min-height:86px}#prox.si{background:var(--y);color:var(--yi)}#prox.si .sub{color:var(--yi)}#prox b{display:block;font-size:20px;line-height:1.25;font-weight:800}
+#prox ul{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}#prox li{border:1px solid var(--yi);border-radius:6px;padding:2px 9px;font-size:14px;font-weight:600}
+.nota{font-size:14px;color:var(--sub);margin-top:12px}
+.pie{border-top:1px solid var(--line)}.pie .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}.pie h3{font-size:17px;margin:0 0 4px}.pie p{font-size:15px;color:var(--sub)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#chat{height:500px}.pie .in{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.f{gap:3px;font-size:13px}.c u{font-size:0;padding:0}.pie .in{grid-template-columns:minmax(0,1fr);gap:16px}}
+</style></head><body>
+<div class="band"><div class="in">
+<h1>Escríbale como si fuera un paciente</h1>
+<p class="sub">Demostración preparada para La Dental. Pregunte un precio, cuéntele que le duele una muela o pida una cita, y mire abajo lo que le llega al consultorio.</p>
+<div id="tipos" hidden role="group" aria-label="Tipo de negocio"></div>
+<main>
+<section id="chat" aria-label="Conversación"><header><div><b id="neg"></b><small>Asistente automático</small></div><button id="otra" type="button">Reiniciar</button></header>
+<div id="msj" role="log" aria-live="polite"></div><div id="ideas"></div>
+<form id="fm"><input id="txt" autocomplete="off" maxlength="200" placeholder="Escriba un mensaje" aria-label="Escriba un mensaje"><button>Enviar</button></form></section>
+<section aria-label="Agenda"><h2>La agenda del consultorio</h2><p class="sub">Las horas rayadas ya están ocupadas. El asistente no agenda encima.</p>
+<div id="sem"></div><div id="prox"></div>
+<p class="nota">Es una demostración: no agenda citas reales. El horario es de ejemplo y los valores están por definir. El de La Dental se armaría con sus propios servicios, precios y horarios.</p></section>
+</main></div></div>
+<div class="band pie"><div class="in">
+<div><h3>Contesta a toda hora</h3><p>También cuando el negocio está atendiendo o ya cerró.</p></div>
+<div><h3>Da precios reales</h3><p>Solo los que el consultorio le indique.</p></div>
+<div><h3>Agenda sin cruces</h3><p>Revisa el horario antes de confirmar, y puede cambiar o cancelar.</p></div>
+<div><h3>Avisa a una persona</h3><p>Si no sabe algo no lo inventa: pasa la conversación.</p></div>
+</div></div>
+<script>
+// Motor de la demostración: entiende mensajes simples, da precios y agenda sin cruzar citas.
+const NEGOCIOS = {
+  estetica: { rubro: "Centro de estética", nombre: "Estudio Ejemplo", cita: "cita", abre: 570, cierra: 1020, cerrado: [0, 1], horario: "de martes a sábado, de 9:30 a 17:00", ocupadas: [[630, 690], [870, 930]], servicios: [
+    { n: "Limpieza facial", p: "$35", d: 60, k: ["facial", "limpieza"] },
+    { n: "Diseño de cejas", p: "$15", d: 30, k: ["ceja"] },
+    { n: "Lifting de pestañas", p: "$30", d: 60, k: ["pestana", "lifting"] },
+    { n: "Masaje relajante", p: "$30", d: 60, k: ["masaje", "relajante"] }] },
+  dental: { rubro: "Consultorio dental", nombre: "La Dental", cita: "cita", porDefinir: true, filtros: ["primera", "quien"], servicios: [
+    { n: "Valoración", p: "$X", d: 30, dolor: true, k: ["valoracion", "revision", "revisar", "chequeo", "consulta"] },
+    { n: "Limpieza dental", p: "$X", d: 60, k: ["limpieza", "profilaxis"] },
+    { n: "Blanqueamiento", p: "$X", d: 60, k: ["blanqueamiento", "blanquear"] },
+    { n: "Resina o calza", p: "$X", d: 60, k: ["resina", "calza", "caries"] },
+    { n: "Extracción", p: "$X", d: 60, k: ["extraccion", "extraer", "sacar", "sacarme", "sacarse", "cordal", "cordales"] },
+    { n: "Valoración de ortodoncia", p: "$X", d: 30, k: ["ortodoncia", "brackets", "braquets", "frenos"] }] },
+  spa: { rubro: "Spa", nombre: "Spa Ejemplo", cita: "cita", servicios: [
+    { n: "Limpieza facial", p: "$35", d: 60, k: ["facial", "limpieza"] },
+    { n: "Masaje relajante", p: "$30", d: 60, k: ["masaje", "relajante"] },
+    { n: "Depilación láser", p: "desde $20 por zona", d: 30, k: ["depilacion", "laser"] },
+    { n: "Uñas en gel", p: "$18", d: 60, k: ["unas", "gel", "manicure"] }] },
+  salon: { rubro: "Barbería o peluquería", nombre: "Salón Ejemplo", cita: "cita", servicios: [
+    { n: "Corte", p: "$8", d: 30, k: ["corte", "cortar", "cabello", "pelo"] },
+    { n: "Corte y barba", p: "$12", d: 60, k: ["barba"] },
+    { n: "Tinte", p: "desde $40", d: 120, k: ["tinte", "tinturar", "color", "mechas"] }] },
+  vet: { rubro: "Veterinaria", nombre: "Veterinaria Ejemplo", cita: "cita", servicios: [
+    { n: "Consulta", p: "$20", d: 30, k: ["consulta", "revisar", "revision", "enfermo", "enferma"] },
+    { n: "Vacuna", p: "desde $15", d: 30, k: ["vacuna", "vacunar"] },
+    { n: "Baño y corte", p: "desde $18", d: 60, k: ["bano", "banar", "peluqueria", "corte"] }] },
+  casa: { rubro: "Inmobiliaria", nombre: "Inmobiliaria Ejemplo", cita: "visita", servicios: [
+    { n: "Casa de 3 dormitorios", p: "$85.000", d: 60, k: ["casa"] },
+    { n: "Departamento de 2 dormitorios", p: "$450 al mes", d: 60, k: ["departamento", "depa", "arriendo", "alquiler"] },
+    { n: "Terreno de 300 m²", p: "$38.000", d: 60, k: ["terreno", "lote"] }] }
+};
+for (const [id, b] of Object.entries(NEGOCIOS)) Object.assign(b, { id, abre: 540, cierra: 1080, cerrado: [0], horario: "de lunes a sábado, de 9:00 a 18:00", ocupadas: [[600, 660], [900, 960]], ...b });
+// Respuestas de ejemplo a preguntas comunes. s: servicio que propone; espera: guarda la respuesta siguiente
+const COMUN = [
+  { t: "pago", r: /tarjeta|efectivo|transferencia|deuna|formas? de pago|como (se )?pag/, a: "Sí, puede pagar en efectivo, transferencia o tarjeta." },
+  { t: "lugar", r: /donde (es|esta|estan|queda|quedan|se|los)\b|direccion|ubicacion|ubicad|como llego|por donde/, a: "Estamos en la Av. Principal, junto al parque. Si quiere, el día de la cita le mando la ubicación." },
+  { t: "parqueo", r: /parque(o|adero)|estacionar|estacionamiento/, a: "Sí, hay parqueo para clientes." }];
+const POR_DEFINIR = { pago: "Formas de pago: (por definir). Aquí le diría las que acepte el consultorio.", lugar: "Dirección: (por definir). Aquí le mandaría la ubicación exacta.", parqueo: "Parqueo: (por definir). Aquí le diría si hay y dónde." };
+const FILTROS = {
+  primera: { q: "¿Es su primera vez con nosotros?", leer: t => /ya (soy|he|fui|me)|\bno\b(?! (se|recuerdo|me acuerdo))|soy paciente|antes|segunda|varias/.test(t) ? "Ya es paciente" : /^(si|claro|aja|asi es|correcto)\b|primera|nunca|nuev/.test(t) ? "Primera vez" : null },
+  quien: { q: "¿La cita es para usted o para otra persona?", leer: (t, m) => { const x = t.match(/\bmi (hij[oa]|nin[oa]|mama|papa|espos[oa]|herman[oa]|abuel[oa]|novi[oa]|sobrin[oa]|niet[oa]|ti[oa]|ami[gcq]\w+|beb[ea]?)\b/); return x ? "Para su " + x[1].replace("nin", "niñ").replace("mama", "mamá").replace("papa", "papá") : /otra|el\b|ella|\bno\b|alguien/.test(t) && !/para (mi|yo)\b/.test(t) ? "Para otra persona" : /\b(mi|yo|mia|mio|mismo|misma|si)\b/.test(t) ? "Para la misma persona" : null; } },
+  desde: { q: "¿Desde cuándo le molesta?", leer: (t, m) => !/\?/.test(m) && t.length > 2 && t.length < 60 && !/^(si|no|ok|hola)$/.test(t) ? "Molestia: " + m.trim().replace(/[.!]+$/, "").toLowerCase() : null },
+  hinch: { q: "¿Tiene hinchazón o fiebre?", leer: t => /^(no|nada|ningun|tampoco)\b|\bno\b/.test(t) ? "Sin hinchazón ni fiebre" : /^(si|un poco|algo|bastante|las dos|ambas)\b|hinchad|hinchaz|fiebre/.test(t) ? "Con hinchazón o fiebre" : null } };
+const INFO = {
+  dental: [
+    { r: /seguro (medico|dental|privado)|\bseguros?\b(?! que)/, a: "Eso depende del seguro, déjeme confirmarlo con el consultorio. ¿Cuál tiene usted?", espera: "lo del seguro" },
+    { r: /\b(atienden|atiende|ven|revisan)\b.*\b(nin[oa]s?|bebes?|embarazad[oa]s?|adultos mayores)\b/, a: "Desde qué edad atienden está (por definir). Le puedo reservar una valoración y el consultorio se lo confirma." },
+    { r: /implante|endodoncia|carilla|corona|puente|protesis|placa|sonrisa|tratamiento de conducto|matar el nervio/, a: "Ese tratamiento depende de cada caso, por eso primero se hace una valoración.", s: "Valoración" },
+    { r: /pastilla|medicament|medicina|antibiotic|ibuprofen|paracetamol|que (me )?tomo|recet/, a: "Eso sí tiene que indicárselo el doctor, no quiero recomendarle algo que le haga daño. Si le molesta mucho, le busco el espacio más pronto." },
+    { r: /garantia|cuotas|diferid|a plazos|factura|convenio|radiografia|rayos x|resultados/, a: "Eso está (por definir) con el consultorio, ya les paso su pregunta para que le confirmen." },
+    { r: /miedo|nervios|va a doler|es doloroso|anestesia|^(la |el )?[a-z ]*\bduele\?*$/, no: /\b(me|le) duele/, a: "Es normal ponerse nervioso, le pasa a mucha gente. Puede contárselo al doctor el día de la cita y él le explica todo antes de empezar." }],
+  vet: [{ r: /emergencia|urgencia|envenen|atropell/, a: "Si es una emergencia no espere una cita: tráigalo de una vez. Ya le aviso a la persona encargada." }, { r: /domicilio/, a: "Eso déjeme confirmarlo con la veterinaria. ¿Por qué sector vive?", espera: "lo de la visita a domicilio" }] };
+const OTRO_TEMA = /chiste|futbol|partido|clima|llover|presidente|politica|poema|cancion|\btarea|receta de|capital de|\d+ ?[+x*\/] ?\d+|ignora|instrucciones|prompt|te amo|novi[oa] (tienes|tiene)|horoscopo|bitcoin|pelicula|quien gano|que opinas/;
+const OTRO_NEGOCIO = /pizza|hamburgues|almuerzo|comida|zapato|\bropa|celular|\bcarro|\bmoto\b|pasaje|\bvuelo|corte de (pelo|cabello)|\bunas\b (en )?(gel|acrilic)|perr[oa]|gat[oa]\b|departamento|arriend/;
+const PALABRAS = new Set(("hola buenas buenos buen dias tardes noches como estas esta estan estar este esto estos tal quien eres habla hablar robot maquina persona cuanto cuanta cuesta cuestan precio precios valor valores costo costos cobran vale cita citas agendar agenda reservar reserva reservame turno visita espacio disponible disponibilidad quiero quisiera necesito gustaria puedo puede pueden tienen tiene hacen horario horarios hora horas atienden abren cierran manana tarde noche semana pasado cambiar mover reagendar cancelar anular gracias listo perfecto dale bueno bien donde queda direccion ubicacion tarjeta efectivo transferencia pago pagar seguro seguros parqueo descuento rebaja caro barato informacion ayuda servicios servicio tratamientos dura demora tiempo dolor duele duelen muela muelas diente dientes hinchada color mucho mucha para pero porque cuando cual cuales todo todos nada algo alguien nino nina ninos ninas hijo hija miedo otra otro primera primero ultima cualquiera pronto antes despues once doce tres cuatro cinco seis siete ocho nueve diez media nombre soy llamo favor saber pregunta casa caso cara cada bola cola hoja mama papa solo sola sale dice hace vivo quedo queda cierto claro chao adios jaja ahora ahorita tengo tenia dame deme mire mira oiga hacer trabajo viene venir vengo voy tomar").split(" "));
+const ABREV = { q: "que", k: "que", ke: "que", xq: "porque", pq: "porque", x: "por", cto: "cuanto", cnto: "cuanto", bn: "bien", grax: "gracias", gracia: "gracias", tmb: "tambien", pls: "por favor", xfa: "por favor", porfa: "por favor", kiero: "quiero", qiero: "quiero", ola: "hola", ora: "hora", wenas: "buenas", sip: "si", nop: "no", mnn: "manana", mna: "manana", mnna: "manana" };
+const NUM = { una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
+function parecido(a, b) { // cuántas letras cambian entre dos palabras
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] !== b[j - 1])); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
+  return d[a.length][b.length];
+}
+function corregir(t, extra) {
+  const saben = [...PALABRAS, ...extra];
+  return t.replace(/([a-z])\1{2,}/g, "$1").replace(/[a-z]+/g, w => {
+    if (ABREV[w]) return ABREV[w]; if (w.length < 4 || saben.includes(w) || saben.includes(w.replace(/e?s$/, ""))) return w;
+    let mejor = w, dm = w.length >= 8 ? 3 : 2; for (const v of saben) if (v.length > 3 && Math.abs(v.length - w.length) < dm) { const x = parecido(w, v); if (x < dm) { dm = x; mejor = v; } } return mejor;
+  });
+}
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const plano = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const clave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const hhmm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+const sumar = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function diaTexto(k, hoy) {
+  const [a, m, d] = k.split("-").map(Number), f = new Date(a, m - 1, d);
+  if (k === clave(hoy)) return "hoy";
+  if (k === clave(sumar(hoy, 1))) return "mañana " + DIAS[f.getDay()];
+  return `el ${DIAS[f.getDay()]} ${d}`;
+}
+function leerDia(t, hoy) {
+  if (/pasado manana/.test(t)) return clave(sumar(hoy, 2));
+  t = t.replace(/\bhoy no\b|\b(no|ni) (hoy|manana)\b/g, "");
+  if (/\bhoy\b/.test(t)) return clave(hoy);
+  for (let i = 0; i < 7; i++) if (new RegExp("\\b" + plano(DIAS[i]) + "\\b").test(t)) {
+    const dif = (i - hoy.getDay() + 7) % 7; return clave(sumar(hoy, dif || 7));
+  }
+  if (/\bmanana\b/.test(t.replace(/(en|por|de) la manana/g, ""))) return clave(sumar(hoy, 1));
+  const n = t.match(/\b(?:el|para el|dia) (\d{1,2})\b(?!\s*[:h]|\s*(am|pm))/); if (n && +n[1] >= 1 && +n[1] <= 31) for (let i = 0; i < 40; i++) if (sumar(hoy, i).getDate() === +n[1]) return clave(sumar(hoy, i));
+  return null;
+}
+function leerHora(t) {
+  t = t.replace(/\b(a las?|las?|tipo) (una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b/g, (_, a, n) => a + " " + NUM[n]);
+  let m = t.match(/\b(\d{1,2})[:.h](\d{2})\s*(am|pm|a\.m|p\.m)?/) || t.match(/\b(?:a las?|tipo|las)\s+(\d{1,2})()\s*(am|pm|a\.m|p\.m)?/) || t.match(/\b(\d{1,2})()\s*(am|pm|a\.m|p\.m)/);
+  if (!m) return null;
+  let h = +m[1], min = +(m[2] || 0); const s = m[3] || "";
+  if (h > 23 || min > 59) return null;
+  if (/^p/.test(s) && h < 12) h += 12;
+  else if (!/^a/.test(s) && h >= 1 && h <= 6) h += 12; // "a las 4" en un negocio de día es la tarde
+  if (/y media/.test(t) && !min) min = 30;
+  return h * 60 + min;
+}
+class Asistente {
+  constructor(tipo, ahora = new Date()) { this.b = NEGOCIOS[tipo]; this.ahora = ahora; this.hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()); this.agenda = []; this.p = {}; this.ultima = null; this.espera = null; this.sembrar(); }
+  sembrar() { // horas ya ocupadas, para que se vea que no cruza citas
+    for (let i = 0; i < 8; i++) { const d = sumar(this.hoy, i); if (this.b.cerrado.includes(d.getDay())) continue; for (const h of this.b.ocupadas) this.agenda.push({ dia: clave(d), ini: h[0], fin: h[1], quien: "Ocupado", ejemplo: true }); }
+  }
+  libre(dia, ini, dur) {
+    const [a, m, d] = dia.split("-").map(Number), f = new Date(a, m - 1, d);
+    if (this.b.cerrado.includes(f.getDay()) || ini < this.b.abre || ini + dur > this.b.cierra) return false;
+    if (dia === clave(this.hoy) && ini <= this.ahora.getHours() * 60 + this.ahora.getMinutes()) return false;
+    return !this.agenda.some(c => c.dia === dia && ini < c.fin && ini + dur > c.ini);
+  }
+  huecos(dia, dur, n = 4, franja) {
+    const r = []; for (let h = this.b.abre; h + dur <= this.b.cierra; h += 60) if (this.libre(dia, h, dur) && (!franja || (franja === "am" ? h < 720 : h >= 720))) r.push(h);
+    return r.slice(0, n);
+  }
+  servicio(t) { let mejor = null, pts = 0; const ps = t.split(/[^a-z0-9]+/); for (const s of this.b.servicios) { const c = s.k.filter(k => ps.some(p => p === k || p === k + "s" || p === k + "es")).length; if (c > pts) { pts = c; mejor = s; } } return mejor; }
+  precios() { return this.b.servicios.map(s => `• ${s.n}: ${s.p}`).join("\n") + (this.b.porDefinir ? "\n(valores aún por definir)" : ""); }
+  opciones() { return this.b.servicios.map(s => `• ${s.n}`).join("\n"); }
+  valor(x) { return this.b.porDefinir ? `${x.n}: $X (valor aún por definir).` : /^desde/.test(x.p) ? `${x.n} cuesta ${x.p} 😊` : `${x.n} está en ${x.p} 😊`; }
+  responder(msj) {
+    const crudo = plano(msj).trim(), extra = [...this.b.servicios.flatMap(x => x.k), ...DIAS.map(plano)];
+    const p = this.p, C = this.b.cita, enCurso = Object.keys(p).length > 0;
+    if (p.pideNombre) { // un nombre no se corrige
+      const n = msj.trim().replace(/^(hola,?\s*)?(si,?\s*)?(yo )?(soy|me llamo|mi nombre es|a nombre de|al nombre de|a mi nombre,?)\s+/i, "").replace(/[.!,]+$/, ""), k = plano(n);
+      if (/^[\p{L} .'’-]{2,40}$/u.test(n) && !/\?/.test(msj) && n.split(/\s+/).length <= 5 && !leerDia(crudo, this.hoy) && leerHora(crudo) === null && !this.servicio(crudo) && !/^(si|no|ok|ya|bueno|gracias|listo|dale|hola|claro|perfecto|mejor|espere)\b|cancel|cambi|otr[oa]|precio|cuanto|cuest|donde|tarjeta|seguro|quiero|persona|estupid|tont|a mi nombre|para mi/.test(k)) { p.nombre = n.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase()); return this.seguir(); }
+    }
+    let t = corregir(crudo, extra); const suelto = msj.match(/(?:me llamo|mi nombre es|a nombre de)\s+([\p{L}'’-]+(?: [\p{L}'’-]+)?)/iu);
+    if (suelto && !p.nombre) p.nombre = suelto[1].replace(/ (y|para|quiero|necesito)$/i, "").replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
+    if (p.filtro && !/\?|cancel|persona encargada|hablar con|robot|cuanto cuesta|precio/.test(msj.toLowerCase())) {
+      const id = p.filtro, v = OTRO_TEMA.test(t) ? null : /^no (se|recuerdo|me acuerdo|estoy segur)/.test(t) ? "-" : FILTROS[id].leer(t, msj);
+      if (v) {
+        p.f[id] = v; delete p.filtro; const d = leerDia(t, this.hoy), h = leerHora(t), x = this.servicio(t);
+        if (id !== "desde") { if (d) p.dia = d; if (h !== null) p.hora = h; if (x) p.s = x; }
+        return (v === "-" ? "No hay problema. " : id === "hinch" && /^Con/.test(v) ? "Eso es mejor que lo vean cuanto antes, ya lo marco como urgente. Si le cuesta respirar o tragar, vaya a emergencias de una vez.\n\n" : id === "primera" && /^Primera/.test(v) ? "¡Qué bueno que nos escriba! " : "") + this.seguir();
+      }
+    }
+    const serv = this.servicio(t), dia = leerDia(t, this.hoy); let hora = leerHora(t);
+    if (hora === null && p.dia && !p.hora) { // le acabo de ofrecer horas: "11", "la de las 11", "la primera"
+      const m = t.match(/^\D*?\b(\d{1,2})\b\D*$/), w = Object.keys(NUM).find(x => t === x);
+      if (!dia && (m || w)) hora = leerHora("a las " + (m ? m[1] : NUM[w])); else if (/primera|cualquiera|la que sea|mas temprano/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 1, p.franja)[0] ?? null; else if (/ultima|mas tarde/.test(t)) hora = this.huecos(p.dia, (p.s || this.b.servicios[0]).d, 99, p.franja).pop() ?? null;
+    }
+    const franja = /(en|por|de) la manana/.test(t) ? "am" : /(en|por|de) la tarde/.test(t) ? "pm" : null, pregunta = /precio|cuanto|cuesta|cobran|valor\b|costo|vale\b/.test(t);
+    const urg = this.b.servicios.find(s => s.dolor), sigue = x => p.activo || p.s ? x + "\n\n" + this.seguir() : x;
+    if (this.espera) { const e = this.espera; this.espera = null; if (!serv && !dia && hora === null && !pregunta) return `Listo, ya les paso el dato para que le confirmen ${e}. ${enCurso ? "\n\n" + this.seguir() : `¿Le voy separando una ${C}?`}`; }
+    if (/robot|\bbot\b|maquina|eres (una )?(ia|persona|real|human)|es (una )?(persona|human)|quien (eres|es|habla)|como te llamas|inteligencia artificial/.test(t)) return sigue(`Soy el asistente automático de ${this.b.nombre} 😊 Le ayudo con precios y ${C}s, y si hace falta le paso con una persona.`);
+    if (/estupid|\btont|idiota|inutil|\bbrut|no sirve|no entiende|mierda|verga|put[ao]\b|imbecil/.test(t)) return "Disculpe, no le entendí bien 😅 ¿Me dice de nuevo qué necesita? Si prefiere, le paso con una persona.";
+    if (p.f && p.f.quien && /^(no,? )?(es )?para (mi|otra)\b/.test(t) && !dia && hora === null && !serv) { const v = FILTROS.quien.leer(t, msj); if (v) { p.f.quien = v; return "Listo, anotado. " + this.seguir(); } }
+    if (OTRO_TEMA.test(t)) return sigue(`De eso no le sé 😄 Yo solo ayudo con las ${C}s y las dudas de ${this.b.nombre}.`);
+    if (this.b.id === "dental" && OTRO_NEGOCIO.test(t)) return "Creo que se equivocó de número 😅 Aquí es un consultorio dental. Si necesita una cita con el dentista, con gusto le ayudo.";
+    if (/persona|humano|asesor|encargad|duen[oa]|hablar con|llamen|llamar/.test(t)) { this.p = {}; return "Claro, ya le aviso para que le escriba en persona. ¿Quiere que le adelante algo?"; }
+    if (/\b(cancel|anul)|ya no (voy|puedo)|no puedo ir/.test(t)) {
+      this.p = {}; if (!this.ultima) return enCurso ? "Listo, no agendo nada. Cuando guste me escribe." : `No encuentro una ${C} a su nombre. ¿Quiere que le busque una?`;
+      const u = this.ultima; this.agenda = this.agenda.filter(c => c !== u); this.ultima = null; return `Listo, cancelé su ${C} ${/^el /.test(diaTexto(u.dia, this.hoy)) ? "d" + diaTexto(u.dia, this.hoy) : "de " + diaTexto(u.dia, this.hoy)} a las ${hhmm(u.ini)}. ¿Le busco otro día?`;
+    }
+    if (this.ultima && !enCurso && /(mi|la) (cita|visita|hora)/.test(t) && /cuando|a que hora|que dia|recuerd|confirm/.test(t)) return `Su ${C} es ${diaTexto(this.ultima.dia, this.hoy)} a las ${hhmm(this.ultima.ini)}: ${this.ultima.s.n}. ¡Le esperamos!`;
+    if (/\b(cambi|mover|mueve|reagend|pasar(la|lo)?\b|otra hora|otro dia)/.test(t) && this.ultima && !p.mover) { this.p = { mover: this.ultima, s: this.ultima.s, nombre: this.ultima.quien, dia, hora, franja, activo: true }; return this.seguir(); }
+    if (/\b(cambi|otra hora|otro dia)/.test(t) && enCurso && !dia && hora === null) { delete p.hora; if (!/otra hora/.test(t)) delete p.dia; return this.seguir(); }
+    if (/descuento|rebaj|promocion|mas barato|muy caro|\bcaro\b/.test(t)) return sigue("Le entiendo. Los precios los maneja el negocio, así que le paso su pedido para que le digan si pueden hacer algo.");
+    const info = [...(INFO[this.b.id] || []), ...(this.b.id === "casa" ? [] : COMUN)].find(x => x.r.test(t) && !(x.no && x.no.test(t)));
+    if (info && !(serv && pregunta)) { if (info.espera) { this.espera = info.espera; return info.a; } if (info.s && !p.s) { p.s = this.b.servicios.find(x => x.n === info.s); p.activo = true; if (dia) p.dia = dia; if (hora !== null) p.hora = hora; } return sigue(info.t && this.b.porDefinir ? POR_DEFINIR[info.t] : info.a); }
+    if (urg && /\b(duele|dolor|hinchad|se me (rompio|partio|cayo))|sangr|emergencia|urgencia/.test(t) && !p.mover) {
+      const d = dia || (this.huecos(clave(this.hoy), urg.d, 1).length ? clave(this.hoy) : this.proximo(urg.d));
+      this.p = { s: urg, dia: d, hora, franja, activo: true, f: {}, urgente: true }; if (/hinchad|fiebre/.test(t)) this.p.f.hinch = "Con hinchazón o fiebre"; return "Uy, qué pena. Lo mejor es que le revisen pronto, ya le busco espacio.\n" + this.seguir();
+    }
+    if (/cuanto (se )?(tiempo|dura|demora|tarda)|(dura|demora)\b/.test(t)) { const x = serv || p.s; if (serv) this.tema = serv; return x ? sigue(`${x.n} toma más o menos ${x.d < 60 ? x.d + " minutos" : x.d === 60 ? "una hora" : x.d / 60 + " horas"}.`) : "Depende de lo que necesite. ¿Qué le gustaría hacerse?"; }
+    if (/(que|cuales) (servicios|tratamientos|hacen|ofrecen|tienen|propiedades)|servicios|catalogo/.test(t) && !serv) return `Esto es lo que hacemos:\n${this.opciones()}\n\n¿Cuál le interesa?`;
+    if (/horario|a que hora|que dias|atienden|abren|cierran|abiert/.test(t) && hora === null && !(dia && serv)) {
+      if (dia && this.b.cerrado.includes(new Date(dia + "T12:00").getDay())) return `Ese día no atendemos. Abrimos ${this.b.horario}.`;
+      return sigue(`${dia ? "Sí, atendemos" : "Atendemos"} ${this.b.horario}.`) + (enCurso ? "" : " ¿Le guardo un espacio?");
+    }
+    if (pregunta) {
+      const x = serv || (/precios|lista/.test(t) ? null : p.s);
+      if (x) { p.s = x; p.activo = true; const c = this.valor(x); if (p.filtro) return c + "\n" + this.seguir(); return dia || p.dia ? (dia && (p.dia = dia), hora !== null && (p.hora = hora), franja && (p.franja = franja), c + "\n" + this.seguir()) : c + "\n¿Le busco un espacio?"; }
+      return `Claro, le cuento:\n${this.precios()}\n\n¿Cuál le interesa?`;
+    }
+    if (!serv && !dia && hora === null && /informacion|\binfo\b|ayuda|(quiero|queria|quisiera) (saber|preguntar)|una (pregunta|consulta|duda)/.test(t) && this.b.id !== "vet") return "Claro, con gusto. ¿Qué quiere saber? Le puedo dar precios, horarios o buscarle una " + C + ".";
+    const pronto = /lo mas pronto|cuanto antes|lo antes|esta semana|cuando (puedan|tengan|haya)|proxim/.test(t);
+    if (serv || dia || hora !== null || franja || pronto || /cita|agend|reserv|turno|visita|espacio|disponib|quiero|necesito|quisiera|gustaria/.test(t)) {
+      const antes = p.s, sinDia = !dia && !p.dia; if (!p.s && !serv && this.tema) p.s = this.tema; if (serv && !p.mover) p.s = serv; if (dia) { if (p.dia !== dia && hora === null) delete p.hora; p.dia = dia; } if (hora !== null) p.hora = hora; if (franja) p.franja = franja; p.activo = true;
+      if (pronto && !p.dia && p.s) p.dia = this.huecos(clave(this.hoy), p.s.d, 1).length ? clave(this.hoy) : this.proximo(p.s.d);
+      return (hora !== null && sinDia && p.s ? `A las ${hhmm(hora)}, anotado. ` : antes && serv && antes !== serv ? `Perfecto, para ${serv.n.toLowerCase()}. ` : "") + this.seguir();
+    }
+    if (/como (estas?|estan|le va|te va|andas?|va|vas)\b|que tal|que mas|todo bien/.test(t)) return enCurso ? sigue("¡Muy bien, gracias!") : `¡Hola! Muy bien, gracias por preguntar 😊 ¿Y usted? Cuénteme en qué le ayudo.`;
+    if (/^(muy |todo )?bien\b/.test(t) && !enCurso) return `¡Qué bueno! 😊 ¿Le ayudo con algún precio o le busco una ${C}?`;
+    if (/^(hola|buen|hey|saludos|alo)/.test(t)) return enCurso ? this.seguir() : this.dichoHola ? "¡Hola de nuevo! Cuénteme, ¿en qué le ayudo?" : (this.dichoHola = true, `¡Hola! 😊 Le escribe el asistente automático de ${this.b.nombre}. Cuénteme, ¿busca precios o quiere reservar una ${C}?`);
+    if (/chao|adios|hasta luego|nos vemos|bye/.test(t)) { this.p = {}; return "¡Que le vaya muy bien! Cualquier cosa me escribe."; }
+    if (/gracia/.test(t) && !/^no\b/.test(t) && !p.pideNombre) { if (!this.p.s) this.p = {}; return "¡Con mucho gusto! Cualquier cosa me escribe."; }
+    if (/^no\b(?! se\b)/.test(t)) { this.p = {}; return "Tranquilo, no hay problema. Si se le ofrece algo, aquí estoy."; }
+    if (/^(si|claro|ok|ya|bueno|dale|listo|perfecto|por favor|de una|vale)\b/.test(t)) return p.pideNombre ? "¿Me regala su nombre para guardarla?" : (p.activo = true, this.seguir());
+    if (/^(ja|je|ji|lol)|^[^a-z0-9?]+$/.test(t)) return enCurso ? this.seguir() : "😊 Cuénteme, ¿en qué le ayudo?";
+    if (enCurso && !/\?/.test(msj)) return "Disculpe, no le entendí bien. " + this.seguir();
+    if (/\?|^(que|como|cual|tienen|hacen|puedo|se puede)\b/.test(msj + " " + t)) return sigue("Esa sí no la sé, déjeme consultarla con la persona encargada y le confirmamos.");
+    return `Disculpe, no le entendí bien 😅 ¿Me lo dice de otra forma? Le puedo ayudar con precios, horarios o una ${C}.`;
+  }
+  seguir() {
+    const p = this.p, C = this.b.cita; delete p.pideNombre;
+    if (!p.s) return `${this.uno("s", "¡Claro que sí! ", "")}¿Para qué sería la ${C}?\n${this.opciones()}`;
+    const dur = p.s.d;
+    if (this.b.filtros && !p.mover) {
+      p.f = p.f || {}; p.veces = p.veces || {};
+      for (const id of p.urgente ? ["desde", "hinch", "primera"] : this.b.filtros) if (!p.f[id]) {
+        if ((p.veces[id] = (p.veces[id] || 0) + 1) > 3) { p.f[id] = "-"; continue; }
+        p.filtro = id; return FILTROS[id].q;
+      }
+      delete p.filtro;
+    }
+    if (!p.dia) return this.uno("d", `¿Qué día le queda bien? Atendemos ${this.b.horario}.`, "¿Qué día le queda bien?");
+    const lista = () => this.huecos(p.dia, dur, 4, p.franja).map(hhmm).join(", ");
+    if (p.hora === undefined || p.hora === null) {
+      const l = lista(); if (l) return `${this.mayus(diaTexto(p.dia, this.hoy))} tengo libre: ${l}. ¿Cuál le queda mejor?`;
+      const d0 = p.dia; const sig = this.proximo(dur); delete p.franja; p.dia = sig; return `${this.sinEspacio(d0)}. ${this.mayus(diaTexto(sig, this.hoy))} tengo: ${lista()}. ¿Le sirve alguna?`;
+    }
+    const viejo = p.mover; if (viejo) this.agenda = this.agenda.filter(c => c !== viejo);
+    if (!this.libre(p.dia, p.hora, dur)) {
+      if (viejo) this.agenda.push(viejo);
+      const h = p.hora; delete p.hora; const l = lista();
+      if (l) return `A las ${hhmm(h)} no tengo disponible ${diaTexto(p.dia, this.hoy)}. Me queda: ${l}. ¿Cuál prefiere?`;
+      const d0 = p.dia; p.dia = this.proximo(dur); return `${this.sinEspacio(d0)}. ${this.mayus(diaTexto(p.dia, this.hoy))} tengo: ${lista()}. ¿Le sirve alguna?`;
+    }
+    if (!p.nombre) { p.pideNombre = true; return `${this.mayus(diaTexto(p.dia, this.hoy))} a las ${hhmm(p.hora)} está libre. ¿A nombre de quién le guardo la ${C}?`; }
+    const c = { dia: p.dia, ini: p.hora, fin: p.hora + dur, quien: p.nombre, s: p.s, notas: viejo ? viejo.notas : Object.values(p.f || {}).filter(x => x !== "-"), urgente: viejo ? viejo.urgente : p.urgente }; this.agenda.push(c); this.ultima = c; this.p = {};
+    return `¡Listo, ${c.quien}! Su ${C} ${viejo ? "quedó cambiada" : "quedó agendada"}:\n${p.s.n}, ${diaTexto(c.dia, this.hoy)} a las ${hhmm(c.ini)}.\n\nSi le sale algo y toca moverla, me escribe por aquí nomás.`;
+  }
+  sinEspacio(k) { const n = new Date(k + "T12:00").getDay(); return this.b.cerrado.includes(n) ? `Los ${DIAS[n]}${/s$/.test(DIAS[n]) ? "" : "s"} no atendemos` : `Para ${diaTexto(k, this.hoy)} ya no me queda espacio`; }
+  uno(k, a, b) { const p = this.p; p.dicho = p.dicho || {}; const x = p.dicho[k] ? b : a; p.dicho[k] = 1; return x; }
+  proximo(dur) { for (let i = 1; i < 30; i++) { const d = clave(sumar(this.hoy, i)); if (this.huecos(d, dur, 1).length) return d; } }
+  mayus(s) { return s[0].toUpperCase() + s.slice(1); }
+}
+if (typeof module !== "undefined") module.exports = { Asistente, NEGOCIOS, leerHora, leerDia, clave };
+
+</script>
+<script>
+{
+const $ = i => document.getElementById(i);
+const IDEAS = { estetica: ["¿Qué precios tienen?", "Quiero una limpieza facial el jueves", "¿Aceptan tarjeta?"], dental: ["Me duele una muela", "¿Cuánto cuesta una limpieza?", "Quiero una cita"], spa: ["¿Qué precios tienen?", "Quiero un masaje el viernes en la tarde", "¿Aceptan tarjeta?"], salon: ["¿Cuánto cuesta el corte?", "Un tinte mañana a las 9:00", "¿A qué hora abren?"], vet: ["Quiero vacunar a mi perro", "¿Cuánto cuesta la consulta?", "Quiero hablar con una persona"], casa: ["Me interesa la casa", "¿Cuánto cuesta el terreno?", "Quiero visitar el departamento mañana"] };
+const SOLO = "dental";
+let tipo, a, dichos, espera;
+const burbuja = (t, yo) => { const d = document.createElement("div"); d.textContent = t; if (yo) d.className = "yo"; $("msj").append(d); $("msj").scrollTop = 1e6; };
+function agenda() {
+  const horas = [], dias = [], et = h => h % 60 ? hhmm(h) : h / 60; for (let h = a.b.abre; h < a.b.cierra; h += 60) horas.push(h); $("sem").style.setProperty("--n", horas.length); for (let i = 0; dias.length < 6; i++) { const d = sumar(a.hoy, i); if (!a.b.cerrado.includes(d.getDay())) dias.push(d); }
+  const u = a.ultima; if (u && !dias.some(d => clave(d) === u.dia)) { const [y, m, d] = u.dia.split("-").map(Number); dias[5] = new Date(y, m - 1, d); }
+  $("sem").innerHTML = `<div class="f"><span></span>${horas.map(h => `<i>${et(h)}</i>`).join("")}</div>` + dias.map(d => { const k = clave(d); return `<div class="f"><span>${DIAS[d.getDay()].slice(0, 3)} ${d.getDate()}</span>${horas.map(h => { const o = a.agenda.find(c => c.ejemplo && c.dia === k && c.ini < h + 60 && c.fin > h), n = a.agenda.find(c => !c.ejemplo && c.dia === k && c.ini >= h && c.ini < h + 60); return `<div class="c${o ? " o" : ""}" title="${hhmm(h)}${o ? ", ocupado" : ""}">${n ? `<u data-q style="left:${(n.ini - h) / 60 * 100}%;width:calc(${(n.fin - n.ini) / 60 * 100}% + ${Math.max(0, (n.fin - n.ini) / 60 - 1) * 4}px)"></u>` : ""}</div>`; }).join("")}</div>`; }).join("");
+  document.querySelectorAll("[data-q]").forEach(e => { e.textContent = u ? u.quien.split(" ")[0] : ""; });
+  const p = $("prox"); p.className = u ? "si" : ""; p.textContent = "";
+  const b = document.createElement("b"), s = document.createElement("span"); s.className = "sub";
+  b.textContent = u ? `${u.quien}, ${diaTexto(u.dia, a.hoy)} a las ${hhmm(u.ini)}` : "Todavía no hay citas nuevas"; s.textContent = u ? `${u.s.n}. La agendó el asistente.` : "Cuando agende una por el chat, aparece aquí."; p.append(b, s); if (u?.notas?.length) { const l = document.createElement("ul"); [...(u.urgente ? ["Revisar pronto"] : []), ...u.notas].forEach(x => { const i = document.createElement("li"); i.textContent = x; l.append(i); }); p.append(l); }
+}
+function decir(t, ya) { burbuja(t, true); dichos.push(t); const r = a.responder(t); if (ya) { burbuja(r); agenda(); } else { const este = a; espera = setTimeout(() => { if (a === este) { burbuja(r); agenda(); } }, 500); } }
+function abrir(t, lista) {
+  clearTimeout(espera); tipo = t; a = new Asistente(t); dichos = []; $("msj").textContent = ""; $("neg").textContent = a.b.nombre + (SOLO ? " (demostración)" : "");
+  $("tipos").innerHTML = Object.entries(NEGOCIOS).map(([k, v]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}">${v.rubro}</button>`).join("");
+  $("ideas").innerHTML = IDEAS[t].map(x => `<button type="button">${x}</button>`).join("");
+  if (lista) lista.forEach(x => decir(x, true)); else decir("Hola", true); agenda();
+}
+$("tipos").onclick = e => { const b = e.target.closest("button"); if (b) { abrir(b.dataset.t); $("tipos").querySelector("[aria-pressed=true]").focus(); } };
+$("ideas").onclick = e => { if (e.target.tagName === "BUTTON") decir(e.target.textContent); };
+$("otra").onclick = () => abrir(tipo);
+$("fm").onsubmit = e => { e.preventDefault(); const t = $("txt").value.trim(); if (t) { $("txt").value = ""; decir(t); } };
+const h = window.claude?.hot, ini = d => abrir(SOLO ? SOLO : NEGOCIOS[d?.tipo] ? d.tipo : "estetica", Array.isArray(d?.dichos) && d.dichos.length ? d.dichos : null);
+h?.snapshot?.(() => ({ tipo, dichos })); h?.ready ? h.ready(ini) : ini(h?.data);
+}
+</script></body></html>
